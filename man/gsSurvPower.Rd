@@ -2,6 +2,7 @@
 % Please edit documentation in R/gsSurvPower.R
 \name{gsSurvPower}
 \alias{gsSurvPower}
+\alias{gsSurvPower-class}
 \title{Compute power for a group sequential survival design}
 \usage{
 gsSurvPower(
@@ -36,7 +37,7 @@ gsSurvPower(
   ratio = NULL,
   minfup = NULL,
   method = NULL,
-  spending = c("information", "calendar"),
+  spending = c("information", "calendar", "min_planned_actual"),
   plannedCalendarTime = NULL,
   targetEvents = NULL,
   maxExtension = NULL,
@@ -45,7 +46,10 @@ gsSurvPower(
   minFollowUp = NULL,
   informationRates = NULL,
   fullSpendingAtFinal = FALSE,
-  tol = .Machine$double.eps^0.25
+  tol = .Machine$double.eps^0.25,
+  targetEventsPerStratum = NULL,
+  maxCalendarTime = NULL,
+  minNPerStratum = NULL
 )
 }
 \arguments{
@@ -99,25 +103,30 @@ bound spending function \code{sfharm}.}
 \item{r}{Integer grid parameter for numerical integration (default 18).}
 
 \item{usTime}{Upper spending time override; vector of length \code{k}
-or \code{NULL} (default) to use information fractions. Ignored when
+without missing values, or \code{NULL} (default) to use information
+fractions. Ignored when
 \code{spending = "calendar"}, because realized analysis times determine
 the spending fractions.}
 
 \item{lsTime}{Lower spending time override; vector of length \code{k}
-or \code{NULL} (default) to use information fractions. Ignored when
-\code{spending = "calendar"}.}
+without missing values, or \code{NULL} (default) to use information
+fractions. Ignored when \code{spending = "calendar"}.}
 
 \item{testUpper}{Indicator of which analyses include an efficacy test.
 \code{TRUE} (default) for all analyses. A logical vector of length
-\code{k} may be specified.}
+\code{k} may be specified. Missing values are not allowed; use
+\code{FALSE} to omit the test at an analysis.}
 
 \item{testLower}{Indicator of which analyses include a futility test.
 \code{TRUE} (default) for all analyses. A logical vector of length
-\code{k} may be specified.}
+\code{k} may be specified. Missing values are not allowed; use
+\code{FALSE} to omit the test at an analysis.}
 
 \item{testHarm}{Indicator of which analyses include a harm bound.
 \code{TRUE} (default) for all analyses. A logical vector of length
-\code{k} may be specified. Only used for \code{test.type} 7 or 8.}
+\code{k} may be specified. Missing values are not allowed; use
+\code{FALSE} to omit the test at an analysis. Only used for
+\code{test.type} 7 or 8.}
 
 \item{lambdaC}{Scalar, vector, or matrix of control event hazard rates.
 Rows = time periods, columns = strata.}
@@ -143,83 +152,116 @@ and strata (columns).}
 
 \item{targetN}{Target total sample size. When specified, \code{R} is
 uniformly rescaled so that \code{sum(gamma * R) == targetN}, preserving
-the relative duration of each enrollment period. This is a convenience
-for "what-if" analyses where the enrollment rate changes but the
-target sample size stays the same (or vice versa). Cannot be used
-together with an explicit \code{R}.}
+the relative duration of each enrollment period. This changes enrollment
+duration rather than the enrollment rates. Cannot be used together with
+an explicit non-\code{NULL} \code{R}; to keep a fixed enrollment duration,
+specify \code{R} and scale \code{gamma} directly.}
 
 \item{S}{Scalar or vector of piecewise failure period durations; \code{NULL}
 for exponential failure.}
 
 \item{ratio}{Randomization ratio (experimental/control). Default 1.}
 
-\item{minfup}{Minimum follow-up time.}
+\item{minfup}{Minimum follow-up time. When explicitly supplied,
+event-driven analyses cannot place the final analysis before the end of
+enrollment plus \code{minfup}.}
 
 \item{method}{Sample-size variance formulation. One of
 \code{"LachinFoulkes"} (default), \code{"Schoenfeld"},
 \code{"Freedman"}, or \code{"BernsteinLagakos"}. Affects \code{n.fix}
 computation when \code{x} is not provided.}
 
-\item{spending}{One of \code{"information"} (default) or \code{"calendar"}.
-Controls whether alpha/beta spending tracks information fractions or
-calendar time fractions (\code{T / max(T)}). With calendar spending,
-\code{usTime} and \code{lsTime} are derived from the realized analysis
-times and any user-supplied overrides are ignored.}
+\item{spending}{One of \code{"information"} (default), \code{"calendar"},
+or \code{"min_planned_actual"}. Information spending tracks expected
+event fractions within the scenario. Calendar spending uses
+\code{T / max(T)}. With a reference design \code{x},
+\code{"min_planned_actual"} uses
+\code{pmin(x$n.I, actual events) / x$n.I[k]}, matching the planned-versus-
+actual spending convention in \pkg{simtrial}. The latter two modes derive
+\code{usTime} and \code{lsTime} and ignore user-supplied overrides.}
 
 \item{plannedCalendarTime}{Calendar times for analyses (time 0 = start of
 randomization). Scalar (recycled) or vector of length \code{k}. Use
 \code{NA} for analyses not determined by calendar time.}
 
-\item{targetEvents}{Target number of events at each analysis. Scalar
-(recycled), vector of length \code{k} (overall targets), or matrix
-with \code{k} rows and \code{nstrata} columns (per-stratum targets).
-Use \code{NA} for analyses not determined by events. When a matrix is
-supplied, row sums give the total event target used to solve each
-analysis time.}
+\item{targetEvents}{Overall target number of events at each analysis.
+Scalar (recycled) or vector of length \code{k}. Use \code{NA} for
+analyses without an overall event requirement. A matrix is accepted as a
+deprecated alias for \code{targetEventsPerStratum}.}
 
 \item{maxExtension}{Maximum time extension beyond the floor time to wait
-for \code{targetEvents}. Scalar or vector of length \code{k}.}
+for \code{targetEvents}. Scalar or vector of length \code{k}. Requires a
+floor timing criterion for the affected analysis, most commonly
+\code{plannedCalendarTime}. Use \code{NA} for analyses without a relative
+extension cap.}
 
 \item{minTimeFromPreviousAnalysis}{Minimum elapsed time since the previous
 analysis. Scalar or vector of length \code{k}. Ignored for the first
-analysis.}
+analysis. Use \code{NA} for later analyses without a spacing requirement.}
 
 \item{minN}{Minimum total sample size enrolled before analysis can proceed.
-Scalar or vector of length \code{k}.}
+Scalar or vector of length \code{k}. Can be used with
+\code{minFollowUp} as the primary timing criterion; the resulting
+analysis times and expected event totals must be strictly increasing. Use
+\code{NA} for analyses without an overall enrollment requirement.}
 
-\item{minFollowUp}{Minimum follow-up time after \code{minN} is reached.
-Scalar or vector of length \code{k}. Must be >= 0.}
+\item{minFollowUp}{Minimum follow-up time after all active \code{minN} and
+\code{minNPerStratum} requirements are reached. Scalar or vector of
+length \code{k}. Must be >= 0. Use \code{NA} for no additional follow-up
+at an analysis. Each non-missing value requires an active \code{minN} or
+\code{minNPerStratum} requirement at the same analysis.}
 
 \item{informationRates}{Numeric vector of length \code{k} specifying
-planned information fractions. When provided, spending fractions are
-\code{pmin(informationRates, actual_timing)} at each analysis, where
+planned information-fraction caps, with no missing values. At each
+analysis, the effective upper and lower spending time is
+\code{pmin(informationRates, actual_timing)}, where
 \code{actual_timing} is expected events divided by maximum expected
-events. This prevents over-spending when events are ahead of schedule
-and under-spends when behind. When supplied, these planned-vs-actual
-information fractions take precedence over \code{spending},
-\code{usTime}, and \code{lsTime}; both upper and lower spending times
-use the same capped vector. Default \code{NULL} uses actual
+events. This prevents spending ahead of either the planned information
+schedule or the information actually accumulated. When supplied,
+\code{informationRates} takes precedence over \code{spending},
+\code{usTime}, and \code{lsTime}; upper and lower spending use the same
+effective spending-time vector. Default \code{NULL} uses actual
 information fractions (or calendar fractions when
 \code{spending = "calendar"}).}
 
-\item{fullSpendingAtFinal}{Logical. When \code{TRUE}, the spending
-fraction at the final analysis is forced to 1 after applying
-\code{informationRates}, calendar spending, or user-supplied
-\code{usTime}/\code{lsTime}. This ensures full alpha spending whenever
-the selected spending-time vector would otherwise end below 1.
+\item{fullSpendingAtFinal}{Logical. When \code{TRUE}, the final element of
+the effective upper and lower spending-time vectors is forced to 1 after
+applying
+\code{informationRates}, calendar or planned-versus-actual spending, or
+user-supplied \code{usTime}/\code{lsTime}. This ensures full upper- and
+lower-bound
+spending whenever a selected spending-time vector would otherwise end
+below 1.
 Default \code{FALSE}.}
 
 \item{tol}{Tolerance for \code{\link[stats]{uniroot}} when solving for
 analysis times.}
+
+\item{targetEventsPerStratum}{Per-stratum event requirements. Numeric matrix
+with \code{k} rows and one column per stratum; \code{NA} omits a stratum
+requirement at an analysis. The analysis waits until every active stratum
+requirement and any overall \code{targetEvents} requirement are met.}
+
+\item{maxCalendarTime}{Absolute calendar-time cap for each analysis. Scalar
+or vector of length \code{k}. When supplied with \code{maxExtension}, the
+earlier cap applies. This corresponds to
+\code{max_extension_for_target_event} in \pkg{simtrial}. Use \code{NA}
+for analyses without an absolute calendar-time cap.}
+
+\item{minNPerStratum}{Per-stratum minimum enrollment requirements. Numeric
+matrix with \code{k} rows and one column per stratum; \code{NA} omits a
+stratum requirement at an analysis.}
 }
 \value{
-An object of class \code{c("gsSurv", "gsDesign")} containing:
+An object of class
+  \code{c("gsSurvPower", "gsSurv", "gsDesign")} containing:
 \item{k}{Number of analyses.}
 \item{n.I}{Total expected events at each analysis.}
 \item{timing}{Information fractions at each analysis.}
 \item{T}{Calendar times of analyses.}
 \item{eDC, eDE}{Expected events by stratum (control, experimental).}
 \item{eNC, eNE}{Expected sample sizes by stratum (control, experimental).}
+\item{N}{Cumulative total expected enrollment at each analysis.}
 \item{upper, lower}{Bounds and crossing probabilities.}
 \item{harm}{Harm-bound information when \code{test.type} is 7 or 8.}
 \item{en, theta}{Expected sample size summary and drift values returned by
@@ -229,8 +271,15 @@ An object of class \code{c("gsSurv", "gsDesign")} containing:
   under the assumed HR).}
 \item{beta}{Type II error (\code{1 - power}).}
 \item{variable}{Always \code{"Power"}.}
-\item{test.type, alpha, sided, method, spending, call}{Design settings used
-  for the power calculation.}
+\item{test.type, alpha, sided, method, spending, call}{Design settings and
+  the original call used for the power calculation.}
+\item{inputs}{Evaluated arguments supplied to \code{gsSurvPower()}. The
+  calculation can be reproduced under the same package version with
+  \code{do.call(gsSurvPower, inputs)}. When \code{x} is supplied, the
+  evaluated reference design is retained so that inherited design settings
+  and planned-versus-actual spending can be reproduced.}
+\item{informationRates, fullSpendingAtFinal}{Planned information-fraction
+  caps and final effective-spending-time setting used for bound spending.}
 \item{testUpper, testLower, testHarm}{Logical indicators of which analyses
   include each bound type, when relevant.}
 \item{lambdaC, etaC, etaE, gamma, R, S, ratio, minfup}{Rate and timing inputs
@@ -241,9 +290,15 @@ An object of class \code{c("gsSurv", "gsDesign")} containing:
 with specified enrollment, dropout, treatment effect, and analysis timing.
 Unlike \code{gsSurv()} and \code{gsSurvCalendar()} which solve for sample
 size to achieve target power, \code{gsSurvPower()} takes fixed design
-assumptions and computes the resulting power. It is meant to compute for
-a single set of assumptions at a time; different scenarios are evaluated
-with separate calls.
+assumptions and computes the resulting power. Its two primary uses are
+computing achieved power when sample size is not being derived and
+evaluating alternative enrollment, failure, treatment-effect, and analysis
+timing scenarios. It computes one set of assumptions at a time; scenario
+grids are evaluated with separate calls.
+For \code{k = 1}, power is computed through the fixed-design
+\code{nSurv(beta = NULL)} path. The returned object is normalized as a
+single-analysis \code{gsSurv} object so it can be passed to
+\code{\link{toInteger}} and \code{\link{gsBoundSummary}}.
 }
 \details{
 \strong{Accepting a gsSurv object:}
@@ -255,6 +310,16 @@ evaluates power under HR = 0.8 using all other parameters from the design.
 When \code{x} is not provided, all design parameters must be specified
 directly.
 
+\strong{Interpretation and limitations:}
+Enrollment, dropout, event accumulation, and analysis timing are represented
+by their expected values under the supplied assumptions. Consequently,
+event- and enrollment-triggered analysis times are expected analysis times,
+not simulated realizations. The calculation does not represent
+trial-to-trial variation in enrollment, failure, dropout, or operational
+timing. Use simulation when that variation may materially affect operating
+characteristics or the probability that combined timing rules are met; see,
+for example, the \href{https://merck.github.io/simtrial/}{simtrial package}.
+
 \strong{Hazard ratio roles:}
 Two distinct hazard ratios serve different purposes. \code{hr} is the
 assumed treatment effect under which power is evaluated.
@@ -265,22 +330,45 @@ When \code{x} is provided, \code{hr1} defaults
 to \code{x$hr}, so futility bounds remain calibrated to the original design
 even when power is evaluated under a different \code{hr}.
 
-\strong{Analysis timing:}
-Analysis times are determined by per-analysis criteria. Each timing parameter
-can be a scalar (recycled to all \code{k} analyses), a vector of length
-\code{k}, or \code{NA} at position \code{i} to indicate the criterion does
-not apply to analysis \code{i}.
-
-The choice between \code{plannedCalendarTime} and \code{targetEvents} has an
-important consequence for sensitivity analyses:
+\strong{Beta spending in scenario analyses:}
+For beta-spending test types 3, 4, 7, and 8, \code{x$beta} is the design
+beta used with \code{hr1}, \code{sfl}, and \code{sflpar} to calibrate
+futility bounds. The \code{beta} returned by \code{gsSurvPower()} instead
+equals \code{1 - power} under the scenario assumptions and can differ
+substantially from the design beta.
 \itemize{
-  \item \code{plannedCalendarTime} fixes calendar times; expected events are
-    recomputed under the assumed HR. A worse HR produces more events at the
-    same calendar time (the experimental arm fails faster). This gives an
-    "unconditional" power.
-  \item \code{targetEvents} fixes event counts; calendar times adjust. Since
-    events are held constant, information fractions do not change with HR, and
-    results match the \code{gsDesign} power plot
+  \item When information fractions and spending inputs are unchanged,
+    futility bounds are reused from \code{x}.
+  \item When information fractions or spending times change, futility
+    bounds are recomputed on the new schedule using the design beta and
+    \code{hr1}; achieved beta is then evaluated under \code{hr}.
+  \item When only alpha or upper-bound spending changes with timing fixed,
+    futility bounds from \code{x} are preserved, apart from clipping a
+    lower bound that exceeds the new efficacy bound.
+}
+Test types 5 and 6 spend lower-bound probability under the null rather than
+beta under the alternative. Harm spending for test types 7 and 8 is also a
+separate null-based calculation.
+
+\strong{Analysis timing:}
+Analysis times are determined by per-analysis criteria. Except for the
+final-analysis-only scalar \code{minfup}, each timing-rule parameter can be
+a scalar (recycled to all \code{k} analyses), a vector of length \code{k},
+or \code{NA} at position \code{i} to indicate that the rule does not apply
+to analysis \code{i}. For the per-stratum matrix arguments, \code{NA}
+deactivates only that analysis-by-stratum requirement.
+
+The choice between \code{plannedCalendarTime} and overall
+\code{targetEvents} has an important consequence for sensitivity analyses:
+\itemize{
+  \item Used alone, \code{plannedCalendarTime} fixes calendar times;
+    when combined with other criteria, it supplies a timing floor. Expected
+    events are recomputed under the assumed HR. A worse HR produces more
+    events at the same calendar time (the experimental arm fails faster).
+    This gives an "unconditional" power.
+  \item \code{targetEvents} fixes overall event counts; calendar times
+    adjust. Since events are held constant, information fractions do not
+    change with HR, and results match the \code{gsDesign} power plot
     (\code{plot(x, plottype = 2)}) to numerical precision.
 }
 
@@ -290,20 +378,36 @@ For analysis \code{i}, the analysis time \code{T[i]} is determined as:
   \item Compute floor times from applicable criteria:
     \code{plannedCalendarTime[i]},
     \code{T[i-1] + minTimeFromPreviousAnalysis[i]}, and
-    time when \code{minN[i]} enrolled + \code{minFollowUp[i]}.
+    time when \code{minN[i]} enrolled + \code{minFollowUp[i]}, and the
+    corresponding time for every active column of
+    \code{minNPerStratum[i, ]}. When \code{minfup} is explicitly supplied,
+    the final analysis also has a floor at the end of enrollment plus
+    \code{minfup}.
   \item \code{floor_time = max(all applicable floor times)}.
-  \item If \code{targetEvents[i]} is specified: find \code{t_events} when
-    expected events reach target. If \code{t_events <= floor_time}, analysis
-    at \code{floor_time}. If \code{t_events > floor_time} and
+  \item Find the expected time for the overall \code{targetEvents[i]} and
+    for every active column of \code{targetEventsPerStratum[i, ]}. Their
+    maximum is \code{t_events}, so all active requirements use AND logic.
+    If \code{t_events <= floor_time}, analysis at \code{floor_time}. If
+    \code{t_events > floor_time} and
     \code{maxExtension[i]} is set, analysis at
     \code{min(t_events, floor_time + maxExtension[i])}. Otherwise, analysis
     at \code{t_events}.
-  \item If no \code{targetEvents}: analysis at \code{floor_time}.
-  \item \code{maxExtension} is a hard cap: the analysis time is never pushed
+  \item If no event requirement is active: analysis at \code{floor_time}.
+  \item \code{maxExtension} defines a hard deadline: the analysis time
+    is never pushed
     beyond \code{plannedCalendarTime[i] + maxExtension[i]} (or
     \code{T[i-1] + maxExtension[i]} when no calendar time is specified),
     even if other criteria such as \code{minTimeFromPreviousAnalysis}
-    or \code{minN + minFollowUp} would require a later time.
+    or \code{minN + minFollowUp} would require a later time. Each analysis
+    using \code{maxExtension} must have a floor timing criterion such as
+    \code{plannedCalendarTime}, \code{minTimeFromPreviousAnalysis},
+    \code{minN}, \code{minNPerStratum}, or explicit final-analysis
+    \code{minfup}.
+  \item Finally, \code{maxCalendarTime[i]} applies an absolute calendar-time
+    cap. If both cap types are supplied, the earlier cap applies. This
+    mirrors the realized-cut grammar in \pkg{simtrial}, where the argument
+    named \code{max_extension_for_target_event} is applied as an absolute
+    analysis date.
 }
 
 \strong{Normalization and consistency:}
@@ -317,12 +421,16 @@ Power is computed via \code{gsDesign::gsProbability()} with actual expected
 events as \code{n.I}. At the design HR, this reproduces the design power
 exactly.
 
-\strong{Stratified targetEvents:}
-\code{targetEvents} accepts a scalar (recycled), a vector of length \code{k}
-(overall targets per analysis), or a matrix with \code{k} rows and
-\code{nstrata} columns (per-stratum targets). A vector of length \code{k}
-is always interpreted as overall targets; use a matrix for per-stratum
-specification.
+\strong{Stratified timing requirements:}
+\code{targetEvents} accepts a scalar (recycled) or a vector of length
+\code{k} for overall event targets. Use \code{targetEventsPerStratum} for a
+\code{k}-by-\code{nstrata} matrix of per-stratum event requirements and
+\code{minNPerStratum} for per-stratum enrollment requirements. Overall and
+per-stratum requirements may be combined and all active requirements must
+be met unless a cap intervenes. \code{NA} omits a requirement. A matrix
+passed through \code{targetEvents} is a deprecated alias for
+\code{targetEventsPerStratum}; unlike the earlier row-sum interpretation,
+its entries are enforced by stratum.
 
 \strong{Bound recalculation when parameters change:}
 When \code{x} is provided, the handling of bounds depends on which
@@ -333,12 +441,18 @@ parameters change relative to the original design:
     exactly.
   \item \strong{Upper-bound parameters changed} (\code{alpha}, \code{sfu},
     or \code{sfupar}) but timing matches: new efficacy bounds are computed
-    via \code{gsDesign(test.type = 1)} at the new alpha, while the
-    original futility bounds from \code{x} are preserved. Any futility
-    bound that exceeds the new efficacy bound is clipped. This follows
-    the same convention as \code{gsBoundSummary()}. Lower-bound spending
-    settings from \code{x} are intentionally kept in this branch, which
-    avoids complications with \code{astar} validation for binding types.
+    using the non-binding efficacy convention at the new alpha while
+    preserving the original \code{testUpper} schedule and futility bounds
+    from \code{x}. Any futility bound that exceeds the new efficacy bound
+    is clipped. This follows the same convention as
+    \code{gsBoundSummary()}. Lower-bound spending settings from \code{x}
+    are intentionally kept in this branch, which avoids complications with
+    \code{astar} validation for binding types.
+    For non-binding test types 1, 4, 6, and 8, this calculation can be used
+    to evaluate alpha propagated by a graphical multiple-testing procedure.
+    For binding test types 2, 3, 5, and 7, it is a planning sensitivity
+    calculation only; it is not a Maurer--Bretz sequential-p-value or
+    graphical alpha-recycling procedure.
   \item \strong{Timing changed} (different target events or calendar
     times): both bounds are recomputed from scratch using the full
     \code{test.type} and all spending parameters.
@@ -368,6 +482,28 @@ gsSurvPower(
   gamma = 8, R = 18, ratio = 1,
   plannedCalendarTime = c(24, 36)
 )$power
+
+# Use targetN without R to solve enrollment duration from relative rates
+pwr_target_n <- gsSurvPower(
+  k = 2, test.type = 1, alpha = 0.025, sided = 1,
+  lambdaC = log(2) / 15, hr = 0.7, eta = 0.001,
+  gamma = c(10, 20, 30, 40), targetN = 500,
+  ratio = 1.5, plannedCalendarTime = c(24, 36),
+  testLower = FALSE
+)
+sum(rowSums(pwr_target_n$gamma) * pwr_target_n$R)
+
+# Require event counts within each stratum
+pwr_stratified <- gsSurvPower(
+  k = 2, test.type = 1, alpha = 0.025, sided = 1,
+  lambdaC = matrix(log(2) / c(6, 12), ncol = 2),
+  hr = 0.7, eta = 0.01,
+  gamma = matrix(c(5, 5), ncol = 2), R = 12, ratio = 1,
+  targetEventsPerStratum = matrix(
+    c(20, 10, 40, 20), nrow = 2, byrow = TRUE
+  )
+)
+pwr_stratified$eDC + pwr_stratified$eDE
 
 }
 \seealso{

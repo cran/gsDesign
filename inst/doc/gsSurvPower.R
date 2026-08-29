@@ -12,6 +12,107 @@ design <- gsSurv(
 pwr_design <- gsSurvPower(x = design, plannedCalendarTime = design$T)
 pwr_design$power
 
+## ----beta_spending_scenarios----------------------------
+beta_cases <- list(
+  `Design assumptions` = pwr_design,
+  `HR 0.8, fixed events` = gsSurvPower(
+    x = design, hr = 0.8, targetEvents = design$n.I
+  ),
+  `HR 0.8, fixed calendar` = gsSurvPower(
+    x = design, hr = 0.8, plannedCalendarTime = design$T
+  )
+)
+
+collapse_values <- function(x) paste(round(x, 3), collapse = ", ")
+
+data.frame(
+  Scenario = names(beta_cases),
+  Information_Fractions = vapply(
+    beta_cases, function(x) collapse_values(x$timing), character(1)
+  ),
+  Futility_Bounds = vapply(
+    beta_cases, function(x) collapse_values(x$lower$bound), character(1)
+  ),
+  Target_Beta_Spending = vapply(
+    beta_cases, function(x) sum(x$lower$spend), numeric(1)
+  ),
+  Achieved_Beta = vapply(beta_cases, function(x) x$beta, numeric(1))
+)
+
+## ----timing_pitfall_minfup------------------------------
+pwr_minfup <- gsSurvPower(
+  k = 3, test.type = 1, alpha = 0.025, sided = 1,
+  sfu = sfLDOF, sfupar = NULL,
+  lambdaC = log(2) / 15, hr = 0.7, hr0 = 1,
+  eta = 0.001,
+  gamma = c(1, 2, 3, 4) * 500 /
+    sum(c(1, 2, 3, 4) * c(2, 2, 2, 6)),
+  R = c(2, 2, 2, 6),
+  targetEvents = c(100, 200, 300),
+  minfup = 25,
+  ratio = 1.5,
+  testUpper = TRUE, testLower = FALSE
+)
+
+data.frame(
+  Analysis = 1:3,
+  Time = round(pwr_minfup$T, 1),
+  Events = round(pwr_minfup$n.I, 1)
+)
+
+## ----timing_pitfall_targetn-----------------------------
+pwr_target_n <- gsSurvPower(
+  k = 2, test.type = 1, alpha = 0.025, sided = 1,
+  lambdaC = log(2) / 15, hr = 0.7, hr0 = 1,
+  eta = 0.001,
+  gamma = c(10, 20, 30, 40),
+  targetN = 500,
+  plannedCalendarTime = c(24, 36),
+  ratio = 1.5,
+  testUpper = TRUE, testLower = FALSE
+)
+
+pwr_target_n$R
+sum(rowSums(pwr_target_n$gamma) * pwr_target_n$R)
+
+## ----timing_pitfall_maxextension------------------------
+pwr_extension <- gsSurvPower(
+  k = 3, test.type = 1, alpha = 0.025, sided = 1,
+  lambdaC = log(2) / 15, hr = 0.7, hr0 = 1,
+  eta = 0.001,
+  gamma = c(1, 2, 3, 4) * 500 /
+    sum(c(1, 2, 3, 4) * c(2, 2, 2, 6)),
+  R = c(2, 2, 2, 6),
+  plannedCalendarTime = c(24, 30, 36),
+  targetEvents = c(200, 300, 400),
+  maxExtension = c(0, 6, 6),
+  ratio = 1.5,
+  testUpper = TRUE, testLower = FALSE
+)
+
+round(pwr_extension$T, 1)
+
+## ----timing_pitfall_minn--------------------------------
+pwr_min_n <- gsSurvPower(
+  k = 3, test.type = 1, alpha = 0.025, sided = 1,
+  lambdaC = log(2) / 15, hr = 0.7, hr0 = 1,
+  eta = 0.001,
+  gamma = c(1, 2, 3, 4) * 500 /
+    sum(c(1, 2, 3, 4) * c(2, 2, 2, 6)),
+  R = c(2, 2, 2, 6),
+  minN = c(100, 300, 500),
+  minFollowUp = c(6, 6, 6),
+  ratio = 1.5,
+  testUpper = TRUE, testLower = FALSE
+)
+
+data.frame(
+  Analysis = 1:3,
+  Time = round(pwr_min_n$T, 1),
+  N = round(pwr_min_n$N, 1),
+  Events = round(pwr_min_n$n.I, 1)
+)
+
 ## ----gssurvpower_at_design------------------------------
 cat("Design power:", round((1 - design$beta) * 100, 1), "%\n")
 cat("gsSurvPower:  ", round(pwr_design$power * 100, 1), "%\n")
@@ -102,6 +203,28 @@ data.frame(
 )
 cat("Power:", round(pwr_fast$power * 100, 1), "%\n")
 
+## ----min_planned_actual_spending------------------------
+pwr_slow_min_spending <- gsSurvPower(
+  x = design,
+  gamma = design$gamma / 2,
+  targetEvents = design$n.I,
+  plannedCalendarTime = design$T,
+  minN = c(NA, total_N, total_N),
+  minFollowUp = c(NA, 2, 12),
+  maxExtension = c(3, 12, 20),
+  spending = "min_planned_actual"
+)
+
+data.frame(
+  Analysis = 1:design$k,
+  Planned_Events = round(design$n.I, 1),
+  Scenario_Events = round(pwr_slow_min_spending$n.I, 1),
+  Effective_Spending_Time = round(
+    pmin(design$n.I, pwr_slow_min_spending$n.I) / design$n.I[design$k],
+    3
+  )
+)
+
 ## ----informationRates_demo------------------------------
 # Scenario 1 with informationRates and fullSpendingAtFinal
 planned_info_rates <- c(design$timing[-design$k], 0.95)
@@ -118,15 +241,17 @@ pwr_slow_ir <- gsSurvPower(
   fullSpendingAtFinal = TRUE
 )
 
-spending_frac_used <- pmin(planned_info_rates, pwr_slow_ir$timing)
-spending_frac_used[design$k] <- 1
+effective_spending_time <- pmin(planned_info_rates, pwr_slow_ir$timing)
+effective_spending_time[design$k] <- 1
 
 data.frame(
   Analysis = 1:design$k,
   Actual_Events = round(pwr_slow_ir$n.I, 1),
   Actual_InfoFrac = round(pwr_slow_ir$timing, 3),
   Planned_InfoFrac = round(planned_info_rates, 3),
-  Spending_Frac = round(spending_frac_used, 3)
+  Effective_Spending_Time = round(effective_spending_time, 3),
+  Futility_Bound = round(pwr_slow_ir$lower$bound, 3),
+  Incremental_Beta_Spend = round(pwr_slow_ir$lower$spend, 4)
 )
 cat("Power (default spending):       ", round(pwr_slow$power * 100, 1), "%\n")
 cat("Power (capped + full final):    ", round(pwr_slow_ir$power * 100, 1), "%\n")
@@ -195,7 +320,7 @@ cat("Futility bounds:", round(pwr_a025$lower$bound, 4), "\n")
 cat("Power:          ", round(pwr_a025$power * 100, 1), "%\n\n")
 
 # Cross-check: gsBoundSummary at the same alternate alpha
-# (only test.type 1, 4, 6, 7, 8 are supported)
+# (only non-binding test.type 1, 4, 6, and 8 are supported)
 cat("=== gsBoundSummary (alpha = 0.025) ===\n")
 print(gsBoundSummary(design_a0125, alpha = 0.025))
 
@@ -264,8 +389,12 @@ data.frame(
   Calendar_Time = round(pwr_info$T, 1),
   InfoFraction = round(pwr_info$timing, 3),
   CalendarFraction = round(pwr_cal$T / max(pwr_cal$T), 3),
-  Bound_Info = round(pwr_info$upper$bound, 4),
-  Bound_Calendar = round(pwr_cal$upper$bound, 4)
+  Efficacy_Info = round(pwr_info$upper$bound, 4),
+  Efficacy_Calendar = round(pwr_cal$upper$bound, 4),
+  Futility_Info = round(pwr_info$lower$bound, 4),
+  Futility_Calendar = round(pwr_cal$lower$bound, 4),
+  Beta_Spend_Info = round(pwr_info$lower$spend, 4),
+  Beta_Spend_Calendar = round(pwr_cal$lower$spend, 4)
 )
 
 ## ----calendar_ignores_usTime----------------------------
@@ -293,17 +422,18 @@ pwr_strat <- gsSurvPower(
   lambdaC = matrix(log(2) / c(6, 12), ncol = 2),
   hr = 0.7, eta = 0.01,
   gamma = matrix(c(5, 5), ncol = 2), R = 12, ratio = 1,
-  targetEvents = event_matrix
+  targetEventsPerStratum = event_matrix
 )
 
-# The analysis times are solved so that total expected events
-# match the row sums of the target matrix
+# Every stratum requirement is met; one can be exceeded while another catches up.
+actual_events_by_stratum <- pwr_strat$eDC + pwr_strat$eDE
 data.frame(
   Analysis = 1:2,
   Target_Stratum1 = event_matrix[, 1],
+  Expected_Stratum1 = round(actual_events_by_stratum[, 1], 1),
   Target_Stratum2 = event_matrix[, 2],
-  Target_Total = rowSums(event_matrix),
-  Expected_Events = round(pwr_strat$n.I, 1),
+  Expected_Stratum2 = round(actual_events_by_stratum[, 2], 1),
+  Expected_Total = round(pwr_strat$n.I, 1),
   Calendar_Time = round(pwr_strat$T, 1)
 )
 

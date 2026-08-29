@@ -627,9 +627,9 @@ complete seasonal exact-binomial monitoring workflow, see
 <span id="cb58-30"><a href="#cb58-30" tabindex="-1"></a></span>
 <span id="cb58-31"><a href="#cb58-31" tabindex="-1"></a><span class="co"># Continuous event targets and expected enrollment before integer conversion</span></span>
 <span id="cb58-32"><a href="#cb58-32" tabindex="-1"></a>seasonal_design<span class="sc">$</span>n.I</span></code></pre></div>
-<pre><code>## [1] 11.94976 23.89951 35.84927</code></pre>
+<pre><code>## [1] 11.67361 23.34721 35.02082</code></pre>
 <div class="sourceCode" id="cb60"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" tabindex="-1"></a><span class="fu">rowSums</span>(seasonal_design<span class="sc">$</span>eNC <span class="sc">+</span> seasonal_design<span class="sc">$</span>eNE)</span></code></pre></div>
-<pre><code>## [1] 2071.587 3442.289 4099.222</code></pre>
+<pre><code>## [1] 2023.714 3362.740 4004.492</code></pre>
 <div class="sourceCode" id="cb62"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" tabindex="-1"></a>seasonal_design<span class="sc">$</span>T</span></code></pre></div>
 <pre><code>## [1] 13.03217 25.03845 42.00000</code></pre>
 <p>The final continuous event target is just under 36 events, so with
@@ -651,9 +651,9 @@ the late zero event-rate period.</p>
 <span id="cb64-9"><a href="#cb64-9" tabindex="-1"></a>  <span class="at">integer_enrollment =</span> <span class="fu">round</span>(<span class="fu">rowSums</span>(seasonal_integer<span class="sc">$</span>eNC <span class="sc">+</span> seasonal_integer<span class="sc">$</span>eNE), <span class="dv">3</span>)</span>
 <span id="cb64-10"><a href="#cb64-10" tabindex="-1"></a>)</span></code></pre></div>
 <pre><code>##   analysis continuous_events integer_events
-## 1        1            11.950             12
-## 2        2            23.900             24
-## 3        3            35.849             36
+## 1        1            11.674             12
+## 2        2            23.347             24
+## 3        3            35.021             36
 ##   continuous_time integer_time integer_enrollment
 ## 1          13.032       13.032           2080.066
 ## 2          25.038       25.038           3456.378

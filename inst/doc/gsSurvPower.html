@@ -344,12 +344,18 @@ Survival Designs</h1>
 
 <div id="motivation" class="section level2">
 <h2>Motivation</h2>
-<p><code>gsSurv()</code> and <code>gsSurvCalendar()</code> derive sample
-sizes and enrollment rates to achieve a target power for a given hazard
-ratio. In practice, we often want to answer the reverse question:
-<em>given a specified hazard ratio, fixed enrollment, dropout, and
-analysis timing assumptions, what power does the design
-achieve?</em></p>
+<p><code>gsSurvPower()</code> has two primary uses:</p>
+<ol style="list-style-type: decimal">
+<li><strong>Compute achieved power without deriving sample
+size.</strong> Given enrollment, failure, dropout, treatment-effect, and
+analysis-timing assumptions, what power does the design achieve?</li>
+<li><strong>Evaluate scenarios for an existing design.</strong> What
+happens when enrollment, failure rates, the hazard ratio, or operational
+timing rules differ from plan?</li>
+</ol>
+<p>This reverses the usual role of <code>gsSurv()</code> and
+<code>gsSurvCalendar()</code>, which derive sample sizes or enrollment
+rates to achieve target power.</p>
 <p>Common scenarios include:</p>
 <ul>
 <li><strong>Sensitivity analysis</strong>: What happens to power if the
@@ -360,6 +366,8 @@ and later allows <span class="math inline">\(\alpha =
 0.025\)</span>?</li>
 <li><strong>Modified enrollment</strong>: What if enrollment is slower
 than planned?</li>
+<li><strong>Modified failure or dropout rates</strong>: What if events
+accumulate faster or slower than planned?</li>
 <li><strong>Different analysis times</strong>: What if interim analyses
 occur at calendar times that differ from the original design?</li>
 </ul>
@@ -397,6 +405,21 @@ analysis.</li>
 <li><code>pwr_design$upper$bound</code> and
 <code>pwr_design$lower$bound</code> for the bounds being applied.</li>
 </ul>
+<div id="what-this-calculation-doesand-does-not-do" class="section level3">
+<h3>What this calculation does—and does not do</h3>
+<p><code>gsSurvPower()</code> applies asymptotic group sequential
+calculations to expected enrollment, dropout, event accumulation, and
+analysis timing under one set of assumptions. Thus, an event- or
+enrollment-triggered analysis time is the <em>expected</em> time at
+which its rule is met.</p>
+<p>It does not simulate trial-to-trial variation in enrollment, failure,
+dropout, or operational analysis timing. Use simulation when that
+variability may materially affect operating characteristics, such as the
+probability of meeting competing timing rules, the distribution of
+analysis dates, or power under realistic trial execution. Packages such
+as <a href="https://merck.github.io/simtrial/"><strong>simtrial</strong></a>
+can support that more comprehensive evaluation.</p>
+</div>
 </div>
 <div id="how-gssurvpower-uses-your-inputs" class="section level2">
 <h2>How gsSurvPower uses your inputs</h2>
@@ -422,6 +445,120 @@ for). Futility bounds remain calibrated to the design assumption even
 when power is evaluated under a different <code>hr</code>.</li>
 </ul>
 </div>
+<div id="beta-spending-in-scenario-analyses" class="section level3">
+<h3>Beta spending in scenario analyses</h3>
+<p>Beta spending is a design rule for constructing futility bounds, not
+a promise that every scenario evaluated will have the design’s Type II
+error. It helps to separate two quantities:</p>
+<ul>
+<li><strong>Design beta</strong> (<code>x$beta</code>) is allocated
+across analyses by <code>sfl</code>, <code>sflpar</code>, and the lower
+spending-time vector. For beta-spending designs, the futility bounds are
+calibrated under <code>hr1</code>, the design alternative.</li>
+<li><strong>Achieved beta</strong> (<code>1 - power</code>, returned as
+<code>beta</code>) is the probability of not rejecting the null under
+the scenario’s <code>hr</code>, enrollment, failure, dropout, and
+analysis timing. It can be much larger or smaller than design beta.</li>
+</ul>
+<p>For <code>test.type = 4</code>, the non-binding designation means
+that the futility bound is ignored when controlling Type I error. It
+remains an operational stopping bound and therefore affects achieved
+power. The same distinction between design beta and achieved beta
+applies to the beta-spending futility bounds in <code>test.type</code>
+3, 7, and 8. Test types 5 and 6 instead spend lower-bound probability
+under the null, and harm spending for test types 7 and 8 is a separate
+null-based calculation.</p>
+<p>When a reference design <code>x</code> is supplied, futility-bound
+handling follows these rules:</p>
+<table>
+<colgroup>
+<col width="50%" />
+<col width="50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Scenario change</th>
+<th>Futility-bound handling</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Information fractions and spending inputs unchanged</td>
+<td>Reuse the bounds from <code>x</code></td>
+</tr>
+<tr class="even">
+<td>Only alpha or the upper spending function changes, with timing
+unchanged</td>
+<td>Preserve the bounds from <code>x</code>, clipping only if a lower
+bound exceeds the new efficacy bound</td>
+</tr>
+<tr class="odd">
+<td>Information fractions or spending times change</td>
+<td>Recompute the bounds on the new schedule using design beta,
+<code>hr1</code>, <code>sfl</code>, and <code>sflpar</code></td>
+</tr>
+<tr class="even">
+<td><code>informationRates</code>, calendar or planned-versus-actual
+spending, or <code>lsTime</code> is supplied</td>
+<td>Derive the selected lower effective spending-time vector and
+recompute the bounds</td>
+</tr>
+</tbody>
+</table>
+<p>Thus, changing <code>hr</code> with fixed event targets generally
+preserves the original information fractions and futility bounds.
+Changing <code>hr</code> at fixed calendar times can change expected
+event fractions, causing the bounds to be recalibrated on the new
+information schedule while retaining the original design-beta
+calibration.</p>
+<p>For instance, the following comparison evaluates the design
+assumptions and then HR = 0.8 with either fixed event targets or fixed
+calendar times. The target beta spending remains 0.10, but achieved beta
+is much higher under the weaker treatment effect. Fixed events preserve
+the original bounds; fixed calendar times slightly change expected
+information fractions and therefore the recalibrated bounds.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>beta_cases <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  <span class="st">`</span><span class="at">Design assumptions</span><span class="st">`</span> <span class="ot">=</span> pwr_design,</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="st">`</span><span class="at">HR 0.8, fixed events</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>    <span class="at">x =</span> design, <span class="at">hr =</span> <span class="fl">0.8</span>, <span class="at">targetEvents =</span> design<span class="sc">$</span>n.I</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  ),</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>  <span class="st">`</span><span class="at">HR 0.8, fixed calendar</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>    <span class="at">x =</span> design, <span class="at">hr =</span> <span class="fl">0.8</span>, <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>  )</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>)</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>collapse_values <span class="ot">&lt;-</span> <span class="cf">function</span>(x) <span class="fu">paste</span>(<span class="fu">round</span>(x, <span class="dv">3</span>), <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>)</span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a>  <span class="at">Scenario =</span> <span class="fu">names</span>(beta_cases),</span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a>  <span class="at">Information_Fractions =</span> <span class="fu">vapply</span>(</span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a>    beta_cases, <span class="cf">function</span>(x) <span class="fu">collapse_values</span>(x<span class="sc">$</span>timing), <span class="fu">character</span>(<span class="dv">1</span>)</span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a>  ),</span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>  <span class="at">Futility_Bounds =</span> <span class="fu">vapply</span>(</span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>    beta_cases, <span class="cf">function</span>(x) <span class="fu">collapse_values</span>(x<span class="sc">$</span>lower<span class="sc">$</span>bound), <span class="fu">character</span>(<span class="dv">1</span>)</span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>  ),</span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a>  <span class="at">Target_Beta_Spending =</span> <span class="fu">vapply</span>(</span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a>    beta_cases, <span class="cf">function</span>(x) <span class="fu">sum</span>(x<span class="sc">$</span>lower<span class="sc">$</span>spend), <span class="fu">numeric</span>(<span class="dv">1</span>)</span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a>  ),</span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a>  <span class="at">Achieved_Beta =</span> <span class="fu">vapply</span>(beta_cases, <span class="cf">function</span>(x) x<span class="sc">$</span>beta, <span class="fu">numeric</span>(<span class="dv">1</span>))</span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a>)</span></code></pre></div>
+<pre><code>##                                      Scenario
+## Design assumptions         Design assumptions
+## HR 0.8, fixed events     HR 0.8, fixed events
+## HR 0.8, fixed calendar HR 0.8, fixed calendar
+##                        Information_Fractions
+## Design assumptions           0.333, 0.667, 1
+## HR 0.8, fixed events         0.333, 0.667, 1
+## HR 0.8, fixed calendar       0.337, 0.671, 1
+##                             Futility_Bounds
+## Design assumptions     -0.239, 0.941, 1.999
+## HR 0.8, fixed events   -0.239, 0.941, 1.999
+## HR 0.8, fixed calendar     -0.222, 0.957, 2
+##                        Target_Beta_Spending Achieved_Beta
+## Design assumptions                      0.1    0.09999999
+## HR 0.8, fixed events                    0.1    0.47468735
+## HR 0.8, fixed calendar                  0.1    0.45896681</code></pre>
+</div>
 <div id="analysis-timing-calendar-time-vs.-event-driven" class="section level3">
 <h3>Analysis timing: calendar time vs. event-driven</h3>
 <p>Analysis times can be specified by calendar time, by target event
@@ -429,21 +566,42 @@ counts, or by a combination of criteria. The choice has an important
 consequence for sensitivity analyses:</p>
 <ul>
 <li><p><strong><code>plannedCalendarTime</code></strong> fixes the
-calendar time of each analysis. Expected events are then recomputed
+calendar time when used alone. When combined with other timing rules, it
+supplies an earliest time or floor. Expected events are then recomputed
 under the assumed HR. A worse HR (closer to 1) produces <em>more</em>
 expected events at the same calendar time because the experimental arm
 fails faster. This gives an “unconditional” power that reflects how the
 assumed treatment effect influences event accrual.</p></li>
-<li><p><strong><code>targetEvents</code></strong> fixes the event count
-at each analysis. The calendar time is the time until expected events
-reach the target under the assumed HR. Since the event counts are held
-constant, the information fractions do not change with HR, and the
-resulting power matches the <code>gsDesign</code> power plot
+<li><p><strong><code>targetEvents</code></strong> fixes the overall
+event count at each analysis. The calendar time is the time until
+expected events reach the target under the assumed HR. Since the event
+counts are held constant, the information fractions do not change with
+HR, and the resulting power matches the <code>gsDesign</code> power plot
 (<code>plot(x, plottype = 2)</code>) to numerical precision.</p></li>
 </ul>
 <p>Both modes are useful. Calendar-time analyses are natural when the
 protocol specifies analysis dates; event-driven analyses are natural
 when the protocol specifies event targets.</p>
+<p>When both <code>plannedCalendarTime</code> and
+<code>targetEvents</code> are specified,
+<code>plannedCalendarTime</code> is a floor rather than an exact
+analysis time. If the expected event target is reached before that time,
+the analysis remains at the planned calendar time and may include more
+events than targeted. If the target has not been reached, the analysis
+is delayed until it is reached. Supplying <code>maxExtension</code> caps
+that delay at <code>plannedCalendarTime + maxExtension</code>; when the
+cap is reached first, the analysis proceeds with fewer expected events
+than targeted. Other applicable floor criteria can require an even later
+analysis, subject to the same hard extension cap.</p>
+<p><code>maxCalendarTime</code> supplies a different kind of deadline:
+it is an absolute calendar-time cap rather than an extension measured
+from a timing anchor. After combining all floor and event requirements,
+the expected analysis time is capped at <code>maxCalendarTime</code>. If
+both <code>maxExtension</code> and <code>maxCalendarTime</code> are
+supplied, the earlier deadline applies. This distinction preserves the
+existing meaning of <code>maxExtension</code> while matching the
+absolute-cap behavior of simtrial’s
+<code>max_extension_for_target_event</code>.</p>
 </div>
 <div id="quick-decision-guide" class="section level3">
 <h3>Quick decision guide</h3>
@@ -455,71 +613,375 @@ when the protocol specifies event targets.</p>
 </colgroup>
 <thead>
 <tr class="header">
-<th>If the protocol fixes…</th>
-<th>Use…</th>
-<th>What changes in a sensitivity analysis</th>
+<th>Operational rule</th>
+<th>Argument</th>
+<th>Interpretation</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>Analysis dates</td>
+<td>Analyze at a calendar time</td>
 <td><code>plannedCalendarTime</code></td>
-<td>Expected events and information fractions</td>
+<td>Exact time alone; earliest time when combined</td>
 </tr>
 <tr class="even">
-<td>Event targets</td>
+<td>Analyze after an overall event target</td>
 <td><code>targetEvents</code></td>
-<td>Time until expected events reach those targets</td>
+<td>Expected time the overall target is reached</td>
+</tr>
+<tr class="odd">
+<td>Require event targets by stratum</td>
+<td><code>targetEventsPerStratum</code></td>
+<td>Earliest time every active stratum target is reached</td>
+</tr>
+<tr class="even">
+<td>Require spacing between looks</td>
+<td><code>minTimeFromPreviousAnalysis</code></td>
+<td>Earliest time relative to the previous analysis</td>
+</tr>
+<tr class="odd">
+<td>Require enrollment plus follow-up</td>
+<td><code>minN</code>, <code>minFollowUp</code></td>
+<td>Earliest time satisfying both criteria</td>
+</tr>
+<tr class="even">
+<td>Require enrollment by stratum plus follow-up</td>
+<td><code>minNPerStratum</code>, <code>minFollowUp</code></td>
+<td>Earliest time every active stratum requirement plus follow-up is
+met</td>
+</tr>
+<tr class="odd">
+<td>Require final minimum follow-up</td>
+<td>explicit <code>minfup</code></td>
+<td>Final-analysis floor after enrollment ends</td>
+</tr>
+<tr class="even">
+<td>Cap delay relative to a timing anchor</td>
+<td><code>maxExtension</code></td>
+<td>Relative hard cap preserving the existing gsDesign convention</td>
+</tr>
+<tr class="odd">
+<td>Stop at an absolute calendar deadline</td>
+<td><code>maxCalendarTime</code></td>
+<td>Absolute hard cap, corresponding to simtrial cut behavior</td>
 </tr>
 </tbody>
 </table>
-<p>Additional criteria can be combined per-analysis, each specified as a
-scalar (recycled to all <code>k</code> analyses) or a vector of length
+<p>For scenario analyses, override only the assumptions that change:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Scenario</th>
+<th>Arguments commonly changed</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Treatment effect</td>
+<td><code>hr</code></td>
+</tr>
+<tr class="even">
+<td>Control failure rates</td>
+<td><code>lambdaC</code>, <code>S</code></td>
+</tr>
+<tr class="odd">
+<td>Dropout</td>
+<td><code>eta</code>, <code>etaE</code></td>
+</tr>
+<tr class="even">
+<td>Enrollment rate or shape</td>
+<td><code>gamma</code></td>
+</tr>
+<tr class="odd">
+<td>Enrollment duration or target size</td>
+<td><code>R</code>, or <code>targetN</code></td>
+</tr>
+<tr class="even">
+<td>Operational analysis rules</td>
+<td>Timing arguments in the table above</td>
+</tr>
+</tbody>
+</table>
+<p>Per-analysis timing rules can be combined, each specified as a scalar
+(recycled to all <code>k</code> analyses) or a vector of length
 <code>k</code> with <code>NA</code> for “not applicable”:</p>
 <ul>
+<li><code>plannedCalendarTime</code>: Calendar-time floor for the
+analysis.</li>
+<li><code>targetEvents</code>: Overall event requirement for the
+analysis.</li>
 <li><code>maxExtension</code>: Maximum time beyond the floor to wait for
 target events.</li>
+<li><code>maxCalendarTime</code>: Absolute calendar-time deadline for an
+analysis.</li>
 <li><code>minTimeFromPreviousAnalysis</code>: Minimum elapsed time since
 the previous analysis.</li>
 <li><code>minN</code>: Minimum sample size enrolled before
 analysis.</li>
-<li><code>minFollowUp</code>: Minimum follow-up after <code>minN</code>
-is reached.</li>
+<li><code>minNPerStratum</code>: Matrix of minimum enrollment by
+analysis and stratum; <code>NA</code> deactivates only the corresponding
+stratum requirement.</li>
+<li><code>minFollowUp</code>: Additional follow-up after active
+<code>minN</code> or <code>minNPerStratum</code> requirements are
+reached. <code>NA</code> means no additional follow-up, while a
+non-missing value requires an enrollment threshold at the same
+analysis.</li>
+<li><code>targetEventsPerStratum</code>: Matrix of event requirements by
+analysis and stratum; <code>NA</code> deactivates only the corresponding
+stratum requirement.</li>
 </ul>
+<p>Each analysis must retain at least one active floor or event
+requirement. The mixed-<code>NA</code> convention is specific to timing
+rules. For selective bounds, use <code>FALSE</code> rather than
+<code>NA</code> in <code>testUpper</code>, <code>testLower</code>, or
+<code>testHarm</code>. Spending-time inputs
+(<code>informationRates</code>, <code>usTime</code>, and
+<code>lsTime</code>) describe a complete spending schedule and therefore
+must not contain <code>NA</code>.</p>
 <p>When multiple criteria apply to a single analysis, the analysis time
-is the maximum of all floor criteria, with <code>targetEvents</code>
-potentially extending beyond the floor. <code>maxExtension</code> acts
-as a hard cap: the analysis time never exceeds
-<code>plannedCalendarTime + maxExtension</code> (or
+is the maximum of all floor criteria and all overall or per-stratum
+event-target times. Thus, active requirements use AND logic.
+<code>maxExtension</code> defines a hard deadline: the analysis time
+never exceeds <code>plannedCalendarTime + maxExtension</code> (or
 <code>T[i-1] + maxExtension</code> when no calendar time is specified),
 even if other criteria such as <code>minTimeFromPreviousAnalysis</code>
-or <code>minN + minFollowUp</code> would push it later.</p>
+or enrollment plus follow-up would push it later.
+<code>maxCalendarTime</code> is then applied as an absolute cap.</p>
+</div>
+<div id="relationship-to-simtrial-analysis-cuts" class="section level3">
+<h3>Relationship to simtrial analysis cuts</h3>
+<p>The timing grammar intentionally parallels <a href="https://merck.github.io/simtrial/reference/get_analysis_date.html"><code>simtrial::get_analysis_date()</code></a>,
+with camel-case names and one value per planned analysis. The main
+distinction is conceptual: <code>gsSurvPower()</code> applies the rules
+to expected event and enrollment counts, whereas simtrial applies them
+to a realized simulated data set. Consequently, matching rules do not
+imply identical analysis dates in any one simulated trial.</p>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>simtrial cut argument</th>
+<th><code>gsSurvPower()</code> argument</th>
+<th>Relationship</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>planned_calendar_time</code></td>
+<td><code>plannedCalendarTime</code></td>
+<td>Calendar-time floor when combined</td>
+</tr>
+<tr class="even">
+<td><code>target_event_overall</code></td>
+<td><code>targetEvents</code></td>
+<td>Overall event requirement</td>
+</tr>
+<tr class="odd">
+<td><code>target_event_per_stratum</code></td>
+<td><code>targetEventsPerStratum</code></td>
+<td>Per-stratum requirement; rows index analyses and columns index
+strata</td>
+</tr>
+<tr class="even">
+<td><code>min_time_after_previous_analysis</code></td>
+<td><code>minTimeFromPreviousAnalysis</code></td>
+<td>Minimum gap from the preceding analysis</td>
+</tr>
+<tr class="odd">
+<td><code>min_n_overall</code></td>
+<td><code>minN</code></td>
+<td>Overall enrollment requirement</td>
+</tr>
+<tr class="even">
+<td><code>min_n_per_stratum</code></td>
+<td><code>minNPerStratum</code></td>
+<td>Per-stratum enrollment requirement; rows index analyses and columns
+index strata</td>
+</tr>
+<tr class="odd">
+<td><code>min_followup</code></td>
+<td><code>minFollowUp</code></td>
+<td>Follow-up after all active enrollment requirements</td>
+</tr>
+<tr class="even">
+<td><code>max_extension_for_target_event</code></td>
+<td><code>maxCalendarTime</code></td>
+<td>Absolute calendar cap, despite the simtrial argument’s name</td>
+</tr>
+</tbody>
+</table>
+<p>simtrial specifies one cut at a time and therefore uses a named
+vector for its per-stratum requirements. <code>gsSurvPower()</code>
+specifies all <code>k</code> analyses in one call and uses a
+<code>k</code>-by-<code>nstrata</code> matrix; use <code>NA</code> for
+an inactive stratum at a look. <code>maxExtension</code> remains
+available for the older gsDesign relative-cap convention and has no
+exact simtrial counterpart.</p>
+</div>
+<div id="common-timing-pitfalls" class="section level3">
+<h3>Common timing pitfalls</h3>
+<p>The timing arguments in <code>gsSurvPower()</code> describe a fixed
+operational plan. They do not solve the study design to achieve power
+the way <code>gsSurv()</code> does. Several inputs are therefore easy to
+misread.</p>
+<p><strong><code>minfup</code> is a final-analysis floor, not a target
+event rule.</strong> If <code>minfup</code> is explicitly supplied, the
+final analysis cannot occur before enrollment has ended and the last
+enrolled subject has at least that much follow-up. For an event-driven
+design with enrollment durations <code>R</code>, the final analysis time
+is at least <code>sum(R) + minfup</code>. If the requested final
+<code>targetEvents</code> is expected earlier, the final analysis
+remains delayed to satisfy minimum follow-up, and the expected final
+event count may exceed the event target.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>pwr_minfup <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>, <span class="at">test.type =</span> <span class="dv">1</span>, <span class="at">alpha =</span> <span class="fl">0.025</span>, <span class="at">sided =</span> <span class="dv">1</span>,</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="at">sfu =</span> sfLDOF, <span class="at">sfupar =</span> <span class="cn">NULL</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="dv">15</span>, <span class="at">hr =</span> <span class="fl">0.7</span>, <span class="at">hr0 =</span> <span class="dv">1</span>,</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  <span class="at">eta =</span> <span class="fl">0.001</span>,</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>  <span class="at">gamma =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>) <span class="sc">*</span> <span class="dv">500</span> <span class="sc">/</span></span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>    <span class="fu">sum</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>) <span class="sc">*</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">6</span>)),</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>  <span class="at">R =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">6</span>),</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>  <span class="at">targetEvents =</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">300</span>),</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>  <span class="at">minfup =</span> <span class="dv">25</span>,</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>  <span class="at">ratio =</span> <span class="fl">1.5</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>  <span class="at">testUpper =</span> <span class="cn">TRUE</span>, <span class="at">testLower =</span> <span class="cn">FALSE</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>)</span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>,</span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>  <span class="at">Time =</span> <span class="fu">round</span>(pwr_minfup<span class="sc">$</span>T, <span class="dv">1</span>),</span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>  <span class="at">Events =</span> <span class="fu">round</span>(pwr_minfup<span class="sc">$</span>n.I, <span class="dv">1</span>)</span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>)</span></code></pre></div>
+<pre><code>##   Analysis Time Events
+## 1        1 13.3  100.0
+## 2        2 21.1  200.0
+## 3        3 37.0  329.9</code></pre>
+<p><strong><code>targetN</code> changes enrollment duration, not
+enrollment rates.</strong> Use <code>targetN</code> when
+<code>gamma</code> gives relative or absolute enrollment rates and you
+want <code>gsSurvPower()</code> to rescale <code>R</code> so that
+<code>sum(gamma * R) == targetN</code>. Do not also specify a
+non-<code>NULL</code> <code>R</code>. If the protocol fixes enrollment
+duration, specify <code>R</code> and scale <code>gamma</code>
+yourself.</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>pwr_target_n <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">2</span>, <span class="at">test.type =</span> <span class="dv">1</span>, <span class="at">alpha =</span> <span class="fl">0.025</span>, <span class="at">sided =</span> <span class="dv">1</span>,</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="dv">15</span>, <span class="at">hr =</span> <span class="fl">0.7</span>, <span class="at">hr0 =</span> <span class="dv">1</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="at">eta =</span> <span class="fl">0.001</span>,</span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>  <span class="at">gamma =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">30</span>, <span class="dv">40</span>),</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="at">targetN =</span> <span class="dv">500</span>,</span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> <span class="fu">c</span>(<span class="dv">24</span>, <span class="dv">36</span>),</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>  <span class="at">ratio =</span> <span class="fl">1.5</span>,</span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a>  <span class="at">testUpper =</span> <span class="cn">TRUE</span>, <span class="at">testLower =</span> <span class="cn">FALSE</span></span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a>)</span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a>pwr_target_n<span class="sc">$</span>R</span></code></pre></div>
+<pre><code>## [1] 5 5 5 5</code></pre>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">rowSums</span>(pwr_target_n<span class="sc">$</span>gamma) <span class="sc">*</span> pwr_target_n<span class="sc">$</span>R)</span></code></pre></div>
+<pre><code>## [1] 500</code></pre>
+<p><strong><code>maxExtension</code> needs a floor time.</strong>
+<code>maxExtension</code> is the amount of time the analysis may wait
+beyond a floor criterion while waiting for <code>targetEvents</code>. A
+floor can come from <code>plannedCalendarTime</code>,
+<code>minTimeFromPreviousAnalysis</code>, <code>minN</code>, or an
+explicitly supplied final <code>minfup</code>. Without a floor,
+<code>maxExtension</code> is not meaningful.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>pwr_extension <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>, <span class="at">test.type =</span> <span class="dv">1</span>, <span class="at">alpha =</span> <span class="fl">0.025</span>, <span class="at">sided =</span> <span class="dv">1</span>,</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="dv">15</span>, <span class="at">hr =</span> <span class="fl">0.7</span>, <span class="at">hr0 =</span> <span class="dv">1</span>,</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>  <span class="at">eta =</span> <span class="fl">0.001</span>,</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>  <span class="at">gamma =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>) <span class="sc">*</span> <span class="dv">500</span> <span class="sc">/</span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>    <span class="fu">sum</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>) <span class="sc">*</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">6</span>)),</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>  <span class="at">R =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">6</span>),</span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> <span class="fu">c</span>(<span class="dv">24</span>, <span class="dv">30</span>, <span class="dv">36</span>),</span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a>  <span class="at">targetEvents =</span> <span class="fu">c</span>(<span class="dv">200</span>, <span class="dv">300</span>, <span class="dv">400</span>),</span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a>  <span class="at">maxExtension =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">6</span>, <span class="dv">6</span>),</span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a>  <span class="at">ratio =</span> <span class="fl">1.5</span>,</span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a>  <span class="at">testUpper =</span> <span class="cn">TRUE</span>, <span class="at">testLower =</span> <span class="cn">FALSE</span></span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a>)</span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a></span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a><span class="fu">round</span>(pwr_extension<span class="sc">$</span>T, <span class="dv">1</span>)</span></code></pre></div>
+<pre><code>## [1] 24.0 32.4 42.0</code></pre>
+<p><strong><code>maxCalendarTime</code> is an absolute date, not a
+duration.</strong> Use it when the operational rule is “analyze no later
+than month 30,” including when there is an event requirement but no
+natural floor from which to measure an extension. If a target or floor
+is not reached by that date, the analysis proceeds at the cap under the
+expected-value calculation. This matches how simtrial applies
+<code>max_extension_for_target_event</code>, despite the latter
+argument’s name. When a relative extension and an absolute deadline are
+both part of the plan, supply both cap arguments; the earlier one
+controls.</p>
+<p><strong><code>minN + minFollowUp</code> can define analysis timing,
+but analyses must remain strictly increasing.</strong> This pair says:
+wait until at least <code>minN</code> subjects are enrolled, then wait
+<code>minFollowUp</code> additional time. It can be used as the primary
+timing rule, but the resulting analysis times and expected event totals
+must increase across analyses. If two analyses use the same enrollment
+threshold and follow-up rule, add <code>plannedCalendarTime</code>,
+<code>targetEvents</code>, or <code>minTimeFromPreviousAnalysis</code>
+to separate them.</p>
+<p>For a stratified plan, replace or supplement <code>minN</code> with a
+<code>minNPerStratum</code> matrix. The follow-up clock starts after the
+last active overall or per-stratum enrollment threshold is reached.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>pwr_min_n <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>, <span class="at">test.type =</span> <span class="dv">1</span>, <span class="at">alpha =</span> <span class="fl">0.025</span>, <span class="at">sided =</span> <span class="dv">1</span>,</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="dv">15</span>, <span class="at">hr =</span> <span class="fl">0.7</span>, <span class="at">hr0 =</span> <span class="dv">1</span>,</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>  <span class="at">eta =</span> <span class="fl">0.001</span>,</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>  <span class="at">gamma =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>) <span class="sc">*</span> <span class="dv">500</span> <span class="sc">/</span></span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>    <span class="fu">sum</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>) <span class="sc">*</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">6</span>)),</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>  <span class="at">R =</span> <span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">2</span>, <span class="dv">6</span>),</span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>  <span class="at">minN =</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">300</span>, <span class="dv">500</span>),</span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a>  <span class="at">minFollowUp =</span> <span class="fu">c</span>(<span class="dv">6</span>, <span class="dv">6</span>, <span class="dv">6</span>),</span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a>  <span class="at">ratio =</span> <span class="fl">1.5</span>,</span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a>  <span class="at">testUpper =</span> <span class="cn">TRUE</span>, <span class="at">testLower =</span> <span class="cn">FALSE</span></span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a>)</span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a></span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>,</span>
+<span id="cb13-16"><a href="#cb13-16" tabindex="-1"></a>  <span class="at">Time =</span> <span class="fu">round</span>(pwr_min_n<span class="sc">$</span>T, <span class="dv">1</span>),</span>
+<span id="cb13-17"><a href="#cb13-17" tabindex="-1"></a>  <span class="at">N =</span> <span class="fu">round</span>(pwr_min_n<span class="sc">$</span>N, <span class="dv">1</span>),</span>
+<span id="cb13-18"><a href="#cb13-18" tabindex="-1"></a>  <span class="at">Events =</span> <span class="fu">round</span>(pwr_min_n<span class="sc">$</span>n.I, <span class="dv">1</span>)</span>
+<span id="cb13-19"><a href="#cb13-19" tabindex="-1"></a>)</span></code></pre></div>
+<pre><code>##   Analysis Time     N Events
+## 1        1 10.4 411.1   56.3
+## 2        2 14.4 500.0  115.7
+## 3        3 18.0 500.0  163.7</code></pre>
 </div>
 <div id="spending-and-method" class="section level3">
 <h3>Spending and method</h3>
 <ul>
 <li><p><strong><code>spending</code></strong>: One of
-<code>&quot;information&quot;</code> (default) or <code>&quot;calendar&quot;</code>.
-Information-based spending tracks the fraction of statistical
-information accumulated; calendar-based spending sets
-<code>usTime = lsTime = T / max(T)</code>. Custom spending times can
-also be passed via <code>usTime</code> and <code>lsTime</code>, but they
-are ignored when <code>spending = &quot;calendar&quot;</code>.</p></li>
+<code>&quot;information&quot;</code> (default), <code>&quot;calendar&quot;</code>, or
+<code>&quot;min_planned_actual&quot;</code>. Information-based spending tracks the
+fraction of statistical information accumulated; calendar-based spending
+sets <code>usTime = lsTime = T / max(T)</code>. With a reference design
+<code>x</code>, planned-versus-actual spending sets both spending-time
+vectors to <code>pmin(x$n.I, actual events) / x$n.I[k]</code>, matching
+simtrial’s <code>ia_alpha_spending = &quot;min_planned_actual&quot;</code>
+convention. Custom spending times can also be passed via
+<code>usTime</code> and <code>lsTime</code>, but they are ignored for
+the latter two modes.</p></li>
 <li><p><strong><code>informationRates</code></strong>: Planned
-information fractions (vector of length <code>k</code>). When provided,
-spending fractions are
-<code>pmin(informationRates, actual_timing)</code> at each analysis,
-preventing over-spending when events arrive faster than planned and
-under-spending when behind. This planned-vs-actual information scale
-takes precedence over <code>spending</code>, <code>usTime</code>, and
-<code>lsTime</code>; upper and lower spending both use the same capped
-vector.</p></li>
+information-fraction caps (complete vector of length <code>k</code>,
+without missing values). At each analysis, the effective spending time
+is <code>pmin(informationRates, actual_timing)</code>. Thus, spending
+cannot run ahead of either the planned information schedule or the
+information actually accumulated. <code>informationRates</code> takes
+precedence over <code>spending</code>, <code>usTime</code>, and
+<code>lsTime</code>; upper and lower spending both use the same
+effective spending-time vector.</p></li>
 <li><p><strong><code>fullSpendingAtFinal</code></strong>: When
-<code>TRUE</code>, the final element of the spending-time vector is
-forced to 1 after applying <code>informationRates</code>, calendar
-spending, or user-supplied <code>usTime</code> / <code>lsTime</code>.
-This is useful when the selected spending-time vector would otherwise
-end below 1.</p></li>
+<code>TRUE</code>, the final element of the upper and lower
+spending-time vectors is forced to 1 after applying
+<code>informationRates</code>, calendar spending, or user-supplied
+<code>usTime</code> / <code>lsTime</code>. This is useful when a
+selected spending-time vector would otherwise leave either upper- or
+lower-bound spending incomplete.</p></li>
 <li><p><strong><code>method</code></strong>: One of
 <code>&quot;LachinFoulkes&quot;</code> (default), <code>&quot;Schoenfeld&quot;</code>,
 <code>&quot;Freedman&quot;</code>, or <code>&quot;BernsteinLagakos&quot;</code>. Controls
@@ -529,14 +991,24 @@ and, implicitly, <span class="math inline">\(\theta\)</span> are used
 directly for exact consistency with the design.</p></li>
 </ul>
 </div>
-<div id="stratified-targetevents" class="section level3">
-<h3>Stratified targetEvents</h3>
+<div id="stratified-timing-arguments" class="section level3">
+<h3>Stratified timing arguments</h3>
 <p><code>targetEvents</code> accepts a scalar (recycled), a vector of
-length <code>k</code> (one overall target per analysis), or a matrix
-with <code>k</code> rows and <code>nstrata</code> columns (per-stratum
-targets). A vector of length <code>k</code> is always interpreted as
-overall targets; to specify per-stratum targets for a single analysis,
-use a 1-row matrix.</p>
+length <code>k</code> (one overall target per analysis). Use
+<code>targetEventsPerStratum</code> for a matrix with <code>k</code>
+rows and <code>nstrata</code> columns. A vector of length <code>k</code>
+is always interpreted as overall targets; to specify per-stratum targets
+for a single analysis, use a 1-row matrix. Overall and per-stratum event
+requirements can be supplied together, and the analysis waits for all
+active requirements unless a cap intervenes. A matrix passed to
+<code>targetEvents</code> remains accepted as a deprecated alias, but
+its entries are now enforced per stratum rather than being reduced to
+row sums.</p>
+<p><code>minNPerStratum</code> uses the same matrix layout for
+enrollment requirements. When it is supplied with
+<code>minFollowUp</code>, the follow-up interval begins only after every
+active overall and per-stratum enrollment requirement has been
+reached.</p>
 </div>
 </div>
 <div id="power-under-alternative-assumptions" class="section level2">
@@ -560,29 +1032,32 @@ by method-specific scaling:</p>
 scales correctly for other hazard ratios, matching
 <code>rpact::getPowerSurvival()</code> to within 0.5% across
 methods.</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Design power:&quot;</span>, <span class="fu">round</span>((<span class="dv">1</span> <span class="sc">-</span> design<span class="sc">$</span>beta) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Design power:&quot;</span>, <span class="fu">round</span>((<span class="dv">1</span> <span class="sc">-</span> design<span class="sc">$</span>beta) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Design power: 90 %</code></pre>
-<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;gsSurvPower:  &quot;</span>, <span class="fu">round</span>(pwr_design<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;gsSurvPower:  &quot;</span>, <span class="fu">round</span>(pwr_design<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## gsSurvPower:   90 %</code></pre>
 <div id="power-under-a-different-hazard-ratio" class="section level3">
 <h3>Power under a different hazard ratio</h3>
 <p>Suppose the true treatment effect is HR = 0.8 instead of the design
 assumption of 0.7:</p>
-<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>pwr_worse <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design, <span class="at">hr =</span> <span class="fl">0.8</span>, <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T)</span>
-<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power at HR = 0.8:&quot;</span>, <span class="fu">round</span>(pwr_worse<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb19"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" tabindex="-1"></a>pwr_worse <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design, <span class="at">hr =</span> <span class="fl">0.8</span>, <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T)</span>
+<span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power at HR = 0.8:&quot;</span>, <span class="fu">round</span>(pwr_worse<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Power at HR = 0.8: 54.1 %</code></pre>
 <p>The futility bounds remain calibrated to the design HR (0.7), but
 power is evaluated under the assumed HR (0.8).</p>
 </div>
 <div id="power-over-a-range-of-hazard-ratios" class="section level3">
 <h3>Power over a range of hazard ratios</h3>
-<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>hr_grid <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fl">0.55</span>, <span class="fl">0.90</span>, <span class="at">by =</span> <span class="fl">0.05</span>)</span>
-<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>power_vals <span class="ot">&lt;-</span> <span class="fu">sapply</span>(hr_grid, <span class="cf">function</span>(h) {</span>
-<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  p <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design, <span class="at">hr =</span> h, <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T)</span>
-<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  p<span class="sc">$</span>power</span>
-<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>})</span>
-<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">HR =</span> hr_grid, <span class="at">Power =</span> <span class="fu">round</span>(power_vals <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>))</span>
-<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>results</span></code></pre></div>
+<p>For instance, the following example shows how departures from the
+planned hazard ratio affect power when the planned calendar analysis
+times are held fixed.</p>
+<div class="sourceCode" id="cb21"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" tabindex="-1"></a>hr_grid <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fl">0.55</span>, <span class="fl">0.90</span>, <span class="at">by =</span> <span class="fl">0.05</span>)</span>
+<span id="cb21-2"><a href="#cb21-2" tabindex="-1"></a>power_vals <span class="ot">&lt;-</span> <span class="fu">sapply</span>(hr_grid, <span class="cf">function</span>(h) {</span>
+<span id="cb21-3"><a href="#cb21-3" tabindex="-1"></a>  p <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design, <span class="at">hr =</span> h, <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T)</span>
+<span id="cb21-4"><a href="#cb21-4" tabindex="-1"></a>  p<span class="sc">$</span>power</span>
+<span id="cb21-5"><a href="#cb21-5" tabindex="-1"></a>})</span>
+<span id="cb21-6"><a href="#cb21-6" tabindex="-1"></a>results <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">HR =</span> hr_grid, <span class="at">Power =</span> <span class="fu">round</span>(power_vals <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>))</span>
+<span id="cb21-7"><a href="#cb21-7" tabindex="-1"></a>results</span></code></pre></div>
 <pre><code>##     HR Power
 ## 1 0.55  99.9
 ## 2 0.60  99.4
@@ -600,12 +1075,11 @@ power is evaluated under the assumed HR (0.8).</p>
 practice, a protocol may specify target event counts, planned calendar
 times, minimum follow-up after enrollment completes, and caps on how
 long analyses can be delayed. <code>gsSurvPower()</code> lets you
-combine all of these in a single call. Approximations are based on
-expected event accumulation under the assumed HR. Thus, computations do
-not take into account the stochastic variability in event accrual. While
-<code>gsSurvPower()</code> should be adequate for most purposes,
-verification for key scenarios should consider simulation using the
-<strong>simtrial</strong> R package.</p>
+combine all of these in a single call. As noted above, these are
+expected-value calculations; simulation is needed to characterize
+variability in when the rules are met. For instance, the following
+examples show the impact of slower enrollment and faster control
+failures when timing floors and extension caps are applied together.</p>
 <div id="setup" class="section level3">
 <h3>Setup</h3>
 <p>The design enrolls at rate 39.3 patients/month for 16 months (629
@@ -662,7 +1136,7 @@ previous-analysis constraints. If expected events have not reached the
 target at the floor, the analysis can be extended until the time that
 expected events reach the target, up to
 <code>plannedCalendarTime + maxExtension</code>.</p>
-<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>total_N <span class="ot">&lt;-</span> <span class="fu">floor</span>(<span class="fu">sum</span>(design<span class="sc">$</span>gamma <span class="sc">*</span> design<span class="sc">$</span>R))</span></code></pre></div>
+<div class="sourceCode" id="cb23"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" tabindex="-1"></a>total_N <span class="ot">&lt;-</span> <span class="fu">floor</span>(<span class="fu">sum</span>(design<span class="sc">$</span>gamma <span class="sc">*</span> design<span class="sc">$</span>R))</span></code></pre></div>
 </div>
 <div id="baseline-design-assumptions" class="section level3">
 <h3>Baseline: design assumptions</h3>
@@ -674,22 +1148,22 @@ planned calendar time drives IA2. The FA floor from
 the planned time. Since the design’s expected event counts match the
 targets, the <code>maxExtension</code> is not needed and the result
 matches the design power.</p>
-<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>pwr_multi <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
-<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
-<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="at">targetEvents =</span> design<span class="sc">$</span>n.I,</span>
-<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
-<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a>  <span class="at">minN =</span> <span class="fu">c</span>(<span class="cn">NA</span>, total_N, total_N),</span>
-<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>  <span class="at">minFollowUp =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">2</span>, <span class="dv">12</span>),</span>
-<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>  <span class="at">maxExtension =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">12</span>, <span class="dv">20</span>)</span>
-<span id="cb12-8"><a href="#cb12-8" tabindex="-1"></a>)</span>
-<span id="cb12-9"><a href="#cb12-9" tabindex="-1"></a></span>
-<span id="cb12-10"><a href="#cb12-10" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb12-11"><a href="#cb12-11" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span>design<span class="sc">$</span>k,</span>
-<span id="cb12-12"><a href="#cb12-12" tabindex="-1"></a>  <span class="at">Planned_Time =</span> <span class="fu">round</span>(design<span class="sc">$</span>T, <span class="dv">1</span>),</span>
-<span id="cb12-13"><a href="#cb12-13" tabindex="-1"></a>  <span class="at">Actual_Time =</span> <span class="fu">round</span>(pwr_multi<span class="sc">$</span>T, <span class="dv">1</span>),</span>
-<span id="cb12-14"><a href="#cb12-14" tabindex="-1"></a>  <span class="at">Target_Events =</span> <span class="fu">round</span>(design<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
-<span id="cb12-15"><a href="#cb12-15" tabindex="-1"></a>  <span class="at">Actual_Events =</span> <span class="fu">round</span>(pwr_multi<span class="sc">$</span>n.I, <span class="dv">1</span>)</span>
-<span id="cb12-16"><a href="#cb12-16" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>pwr_multi <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
+<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a>  <span class="at">targetEvents =</span> design<span class="sc">$</span>n.I,</span>
+<span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
+<span id="cb24-5"><a href="#cb24-5" tabindex="-1"></a>  <span class="at">minN =</span> <span class="fu">c</span>(<span class="cn">NA</span>, total_N, total_N),</span>
+<span id="cb24-6"><a href="#cb24-6" tabindex="-1"></a>  <span class="at">minFollowUp =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">2</span>, <span class="dv">12</span>),</span>
+<span id="cb24-7"><a href="#cb24-7" tabindex="-1"></a>  <span class="at">maxExtension =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">12</span>, <span class="dv">20</span>)</span>
+<span id="cb24-8"><a href="#cb24-8" tabindex="-1"></a>)</span>
+<span id="cb24-9"><a href="#cb24-9" tabindex="-1"></a></span>
+<span id="cb24-10"><a href="#cb24-10" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb24-11"><a href="#cb24-11" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span>design<span class="sc">$</span>k,</span>
+<span id="cb24-12"><a href="#cb24-12" tabindex="-1"></a>  <span class="at">Planned_Time =</span> <span class="fu">round</span>(design<span class="sc">$</span>T, <span class="dv">1</span>),</span>
+<span id="cb24-13"><a href="#cb24-13" tabindex="-1"></a>  <span class="at">Actual_Time =</span> <span class="fu">round</span>(pwr_multi<span class="sc">$</span>T, <span class="dv">1</span>),</span>
+<span id="cb24-14"><a href="#cb24-14" tabindex="-1"></a>  <span class="at">Target_Events =</span> <span class="fu">round</span>(design<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
+<span id="cb24-15"><a href="#cb24-15" tabindex="-1"></a>  <span class="at">Actual_Events =</span> <span class="fu">round</span>(pwr_multi<span class="sc">$</span>n.I, <span class="dv">1</span>)</span>
+<span id="cb24-16"><a href="#cb24-16" tabindex="-1"></a>)</span></code></pre></div>
 <pre><code>##   Analysis Planned_Time Actual_Time Target_Events
 ## 1        1         12.4        12.4         117.7
 ## 2        2         18.9        18.9         235.5
@@ -698,7 +1172,7 @@ matches the design power.</p>
 ## 1         117.7
 ## 2         235.5
 ## 3         353.2</code></pre>
-<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:&quot;</span>, <span class="fu">round</span>(pwr_multi<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:&quot;</span>, <span class="fu">round</span>(pwr_multi<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Power: 90 %</code></pre>
 </div>
 <div id="scenario-1-slower-enrollment" class="section level3">
@@ -708,15 +1182,15 @@ to reach 629 patients. If we simply target the same sample size (double
 the duration of enrollment) and event targets, we will extend the
 expected timing of analyses from 12.4, 18.9, 28 months but have the same
 power and bounds.</p>
-<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a>pwr_slow_simple <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
-<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
-<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a>  <span class="at">gamma =</span> design<span class="sc">$</span>gamma <span class="sc">/</span> <span class="dv">2</span>,</span>
-<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a>  <span class="at">targetN =</span> total_N,</span>
-<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a>  <span class="at">targetEvents =</span> design<span class="sc">$</span>n.I</span>
-<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a>)</span>
-<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a></span>
-<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a></span>
-<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a>pwr_slow_simple <span class="sc">|&gt;</span> <span class="fu">gsBoundSummary</span>()</span></code></pre></div>
+<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a>pwr_slow_simple <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
+<span id="cb28-3"><a href="#cb28-3" tabindex="-1"></a>  <span class="at">gamma =</span> design<span class="sc">$</span>gamma <span class="sc">/</span> <span class="dv">2</span>,</span>
+<span id="cb28-4"><a href="#cb28-4" tabindex="-1"></a>  <span class="at">targetN =</span> total_N,</span>
+<span id="cb28-5"><a href="#cb28-5" tabindex="-1"></a>  <span class="at">targetEvents =</span> design<span class="sc">$</span>n.I</span>
+<span id="cb28-6"><a href="#cb28-6" tabindex="-1"></a>)</span>
+<span id="cb28-7"><a href="#cb28-7" tabindex="-1"></a></span>
+<span id="cb28-8"><a href="#cb28-8" tabindex="-1"></a></span>
+<span id="cb28-9"><a href="#cb28-9" tabindex="-1"></a>pwr_slow_simple <span class="sc">|&gt;</span> <span class="fu">gsBoundSummary</span>()</span></code></pre></div>
 <pre><code>## Method: LachinFoulkes 
 ##     Analysis              Value Efficacy Futility
 ##    IA 1: 33%                  Z   3.0107  -0.2388
@@ -743,25 +1217,25 @@ months, far beyond
 overrides. Note that <code>maxExtension</code> is always measured from
 <code>plannedCalendarTime</code>, not from the floor, so it acts as a
 hard deadline on how long the sponsor is willing to wait.</p>
-<div class="sourceCode" id="cb18"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" tabindex="-1"></a>pwr_slow <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
-<span id="cb18-2"><a href="#cb18-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
-<span id="cb18-3"><a href="#cb18-3" tabindex="-1"></a>  <span class="at">gamma =</span> design<span class="sc">$</span>gamma <span class="sc">/</span> <span class="dv">2</span>,</span>
-<span id="cb18-4"><a href="#cb18-4" tabindex="-1"></a>  <span class="at">targetEvents =</span> design<span class="sc">$</span>n.I,</span>
-<span id="cb18-5"><a href="#cb18-5" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
-<span id="cb18-6"><a href="#cb18-6" tabindex="-1"></a>  <span class="at">minN =</span> <span class="fu">c</span>(<span class="cn">NA</span>, total_N, total_N),</span>
-<span id="cb18-7"><a href="#cb18-7" tabindex="-1"></a>  <span class="at">minFollowUp =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">2</span>, <span class="dv">12</span>),</span>
-<span id="cb18-8"><a href="#cb18-8" tabindex="-1"></a>  <span class="at">maxExtension =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">12</span>, <span class="dv">20</span>)</span>
-<span id="cb18-9"><a href="#cb18-9" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a>pwr_slow <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb30-2"><a href="#cb30-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
+<span id="cb30-3"><a href="#cb30-3" tabindex="-1"></a>  <span class="at">gamma =</span> design<span class="sc">$</span>gamma <span class="sc">/</span> <span class="dv">2</span>,</span>
+<span id="cb30-4"><a href="#cb30-4" tabindex="-1"></a>  <span class="at">targetEvents =</span> design<span class="sc">$</span>n.I,</span>
+<span id="cb30-5"><a href="#cb30-5" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
+<span id="cb30-6"><a href="#cb30-6" tabindex="-1"></a>  <span class="at">minN =</span> <span class="fu">c</span>(<span class="cn">NA</span>, total_N, total_N),</span>
+<span id="cb30-7"><a href="#cb30-7" tabindex="-1"></a>  <span class="at">minFollowUp =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">2</span>, <span class="dv">12</span>),</span>
+<span id="cb30-8"><a href="#cb30-8" tabindex="-1"></a>  <span class="at">maxExtension =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">12</span>, <span class="dv">20</span>)</span>
+<span id="cb30-9"><a href="#cb30-9" tabindex="-1"></a>)</span></code></pre></div>
 <pre><code>## Warning in
 ## find_time_for_events(total_event_targets[analysis_index]):
 ## Target 353 events may not be achievable</code></pre>
-<div class="sourceCode" id="cb20"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb20-2"><a href="#cb20-2" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span>design<span class="sc">$</span>k,</span>
-<span id="cb20-3"><a href="#cb20-3" tabindex="-1"></a>  <span class="at">Planned_Time =</span> <span class="fu">round</span>(design<span class="sc">$</span>T, <span class="dv">1</span>),</span>
-<span id="cb20-4"><a href="#cb20-4" tabindex="-1"></a>  <span class="at">Actual_Time =</span> <span class="fu">round</span>(pwr_slow<span class="sc">$</span>T, <span class="dv">1</span>),</span>
-<span id="cb20-5"><a href="#cb20-5" tabindex="-1"></a>  <span class="at">Target_Events =</span> <span class="fu">round</span>(design<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
-<span id="cb20-6"><a href="#cb20-6" tabindex="-1"></a>  <span class="at">Actual_Events =</span> <span class="fu">round</span>(pwr_slow<span class="sc">$</span>n.I, <span class="dv">1</span>)</span>
-<span id="cb20-7"><a href="#cb20-7" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb32-2"><a href="#cb32-2" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span>design<span class="sc">$</span>k,</span>
+<span id="cb32-3"><a href="#cb32-3" tabindex="-1"></a>  <span class="at">Planned_Time =</span> <span class="fu">round</span>(design<span class="sc">$</span>T, <span class="dv">1</span>),</span>
+<span id="cb32-4"><a href="#cb32-4" tabindex="-1"></a>  <span class="at">Actual_Time =</span> <span class="fu">round</span>(pwr_slow<span class="sc">$</span>T, <span class="dv">1</span>),</span>
+<span id="cb32-5"><a href="#cb32-5" tabindex="-1"></a>  <span class="at">Target_Events =</span> <span class="fu">round</span>(design<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
+<span id="cb32-6"><a href="#cb32-6" tabindex="-1"></a>  <span class="at">Actual_Events =</span> <span class="fu">round</span>(pwr_slow<span class="sc">$</span>n.I, <span class="dv">1</span>)</span>
+<span id="cb32-7"><a href="#cb32-7" tabindex="-1"></a>)</span></code></pre></div>
 <pre><code>##   Analysis Planned_Time Actual_Time Target_Events
 ## 1        1         12.4        15.4         117.7
 ## 2        2         18.9        30.9         235.5
@@ -770,7 +1244,7 @@ hard deadline on how long the sponsor is willing to wait.</p>
 ## 1          86.1
 ## 2         189.3
 ## 3         233.6</code></pre>
-<div class="sourceCode" id="cb22"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:&quot;</span>, <span class="fu">round</span>(pwr_slow<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:&quot;</span>, <span class="fu">round</span>(pwr_slow<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Power: 74.3 %</code></pre>
 <p>Each analysis is capped by
 <code>plannedCalendarTime + maxExtension</code>. The final analysis
@@ -784,23 +1258,23 @@ faster. Expected events reach the target well before the planned
 calendar times, so the <code>plannedCalendarTime</code> floor determines
 the analysis schedule. The trial over-runs its event targets
 substantially, yielding higher-than-planned power.</p>
-<div class="sourceCode" id="cb24"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" tabindex="-1"></a>pwr_fast <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
-<span id="cb24-2"><a href="#cb24-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
-<span id="cb24-3"><a href="#cb24-3" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="dv">8</span>,</span>
-<span id="cb24-4"><a href="#cb24-4" tabindex="-1"></a>  <span class="at">targetEvents =</span> design<span class="sc">$</span>n.I,</span>
-<span id="cb24-5"><a href="#cb24-5" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
-<span id="cb24-6"><a href="#cb24-6" tabindex="-1"></a>  <span class="at">minN =</span> <span class="fu">c</span>(<span class="cn">NA</span>, total_N, total_N),</span>
-<span id="cb24-7"><a href="#cb24-7" tabindex="-1"></a>  <span class="at">minFollowUp =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">2</span>, <span class="dv">12</span>),</span>
-<span id="cb24-8"><a href="#cb24-8" tabindex="-1"></a>  <span class="at">maxExtension =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">12</span>, <span class="dv">20</span>)</span>
-<span id="cb24-9"><a href="#cb24-9" tabindex="-1"></a>)</span>
-<span id="cb24-10"><a href="#cb24-10" tabindex="-1"></a></span>
-<span id="cb24-11"><a href="#cb24-11" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb24-12"><a href="#cb24-12" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span>design<span class="sc">$</span>k,</span>
-<span id="cb24-13"><a href="#cb24-13" tabindex="-1"></a>  <span class="at">Planned_Time =</span> <span class="fu">round</span>(design<span class="sc">$</span>T, <span class="dv">1</span>),</span>
-<span id="cb24-14"><a href="#cb24-14" tabindex="-1"></a>  <span class="at">Actual_Time =</span> <span class="fu">round</span>(pwr_fast<span class="sc">$</span>T, <span class="dv">1</span>),</span>
-<span id="cb24-15"><a href="#cb24-15" tabindex="-1"></a>  <span class="at">Target_Events =</span> <span class="fu">round</span>(design<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
-<span id="cb24-16"><a href="#cb24-16" tabindex="-1"></a>  <span class="at">Actual_Events =</span> <span class="fu">round</span>(pwr_fast<span class="sc">$</span>n.I, <span class="dv">1</span>)</span>
-<span id="cb24-17"><a href="#cb24-17" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb36"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" tabindex="-1"></a>pwr_fast <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb36-2"><a href="#cb36-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
+<span id="cb36-3"><a href="#cb36-3" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="dv">8</span>,</span>
+<span id="cb36-4"><a href="#cb36-4" tabindex="-1"></a>  <span class="at">targetEvents =</span> design<span class="sc">$</span>n.I,</span>
+<span id="cb36-5"><a href="#cb36-5" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
+<span id="cb36-6"><a href="#cb36-6" tabindex="-1"></a>  <span class="at">minN =</span> <span class="fu">c</span>(<span class="cn">NA</span>, total_N, total_N),</span>
+<span id="cb36-7"><a href="#cb36-7" tabindex="-1"></a>  <span class="at">minFollowUp =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">2</span>, <span class="dv">12</span>),</span>
+<span id="cb36-8"><a href="#cb36-8" tabindex="-1"></a>  <span class="at">maxExtension =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">12</span>, <span class="dv">20</span>)</span>
+<span id="cb36-9"><a href="#cb36-9" tabindex="-1"></a>)</span>
+<span id="cb36-10"><a href="#cb36-10" tabindex="-1"></a></span>
+<span id="cb36-11"><a href="#cb36-11" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb36-12"><a href="#cb36-12" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span>design<span class="sc">$</span>k,</span>
+<span id="cb36-13"><a href="#cb36-13" tabindex="-1"></a>  <span class="at">Planned_Time =</span> <span class="fu">round</span>(design<span class="sc">$</span>T, <span class="dv">1</span>),</span>
+<span id="cb36-14"><a href="#cb36-14" tabindex="-1"></a>  <span class="at">Actual_Time =</span> <span class="fu">round</span>(pwr_fast<span class="sc">$</span>T, <span class="dv">1</span>),</span>
+<span id="cb36-15"><a href="#cb36-15" tabindex="-1"></a>  <span class="at">Target_Events =</span> <span class="fu">round</span>(design<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
+<span id="cb36-16"><a href="#cb36-16" tabindex="-1"></a>  <span class="at">Actual_Events =</span> <span class="fu">round</span>(pwr_fast<span class="sc">$</span>n.I, <span class="dv">1</span>)</span>
+<span id="cb36-17"><a href="#cb36-17" tabindex="-1"></a>)</span></code></pre></div>
 <pre><code>##   Analysis Planned_Time Actual_Time Target_Events
 ## 1        1         12.4        12.4         117.7
 ## 2        2         18.9        18.9         235.5
@@ -809,78 +1283,140 @@ substantially, yielding higher-than-planned power.</p>
 ## 1         161.5
 ## 2         310.8
 ## 3         437.7</code></pre>
-<div class="sourceCode" id="cb26"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:&quot;</span>, <span class="fu">round</span>(pwr_fast<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb38"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:&quot;</span>, <span class="fu">round</span>(pwr_fast<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Power: 94.9 %</code></pre>
 <p>The final analysis collects 438 events vs. the target of 353, and
 power rises to 94.9%.</p>
 </div>
-<div id="controlling-spending-with-informationrates" class="section level3">
-<h3>Controlling spending with informationRates</h3>
+<div id="controlling-effective-spending-time" class="section level3">
+<h3>Controlling effective spending time</h3>
 <p>When events fall short of the target (as in Scenario 1), the actual
-information fraction at each analysis may be lower than planned. By
-default, bounds are computed at the actual information fractions. The
-<code>informationRates</code> parameter lets you cap spending at
-<code>pmin(informationRates, actual_timing)</code> — preventing
-over-spending if events arrive faster than planned, and under-spending
-if they arrive slower. This is useful when the protocol pre-specifies
-spending based on planned information fractions. If
-<code>informationRates</code> is supplied, this information-based cap
-takes precedence over <code>spending = &quot;calendar&quot;</code> and over manual
-<code>usTime</code> / <code>lsTime</code> overrides.</p>
-<p>Setting <code>fullSpendingAtFinal = TRUE</code> forces the spending
-fraction at the final analysis to 1 after the capped spending fractions
-are computed. The example below uses a final planned spending fraction
-of 0.95 to show the effect explicitly. Without
-<code>fullSpendingAtFinal</code>, the final spending fraction would
-remain 0.95 rather than 1.</p>
-<div class="sourceCode" id="cb28"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" tabindex="-1"></a><span class="co"># Scenario 1 with informationRates and fullSpendingAtFinal</span></span>
-<span id="cb28-2"><a href="#cb28-2" tabindex="-1"></a>planned_info_rates <span class="ot">&lt;-</span> <span class="fu">c</span>(design<span class="sc">$</span>timing[<span class="sc">-</span>design<span class="sc">$</span>k], <span class="fl">0.95</span>)</span>
-<span id="cb28-3"><a href="#cb28-3" tabindex="-1"></a></span>
-<span id="cb28-4"><a href="#cb28-4" tabindex="-1"></a>pwr_slow_ir <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
-<span id="cb28-5"><a href="#cb28-5" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
-<span id="cb28-6"><a href="#cb28-6" tabindex="-1"></a>  <span class="at">gamma =</span> design<span class="sc">$</span>gamma <span class="sc">/</span> <span class="dv">2</span>,</span>
-<span id="cb28-7"><a href="#cb28-7" tabindex="-1"></a>  <span class="at">targetEvents =</span> design<span class="sc">$</span>n.I,</span>
-<span id="cb28-8"><a href="#cb28-8" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
-<span id="cb28-9"><a href="#cb28-9" tabindex="-1"></a>  <span class="at">minN =</span> <span class="fu">c</span>(<span class="cn">NA</span>, total_N, total_N),</span>
-<span id="cb28-10"><a href="#cb28-10" tabindex="-1"></a>  <span class="at">minFollowUp =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">2</span>, <span class="dv">12</span>),</span>
-<span id="cb28-11"><a href="#cb28-11" tabindex="-1"></a>  <span class="at">maxExtension =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">12</span>, <span class="dv">20</span>),</span>
-<span id="cb28-12"><a href="#cb28-12" tabindex="-1"></a>  <span class="at">informationRates =</span> planned_info_rates,</span>
-<span id="cb28-13"><a href="#cb28-13" tabindex="-1"></a>  <span class="at">fullSpendingAtFinal =</span> <span class="cn">TRUE</span></span>
-<span id="cb28-14"><a href="#cb28-14" tabindex="-1"></a>)</span></code></pre></div>
+event count at each analysis may be lower than planned. By default,
+bounds are computed at the scenario’s information fractions,
+<code>n.I / max(n.I)</code>, which always end at 1. With a reference
+design <code>x</code>, <code>spending = &quot;min_planned_actual&quot;</code>
+instead uses <code>pmin(x$n.I, scenario n.I) / x$n.I[k]</code>. This is
+the expected-value analogue of simtrial’s planned-versus-actual spending
+option: spending cannot run ahead of the planned event count at a look
+or the events expected under the scenario.</p>
+<div class="sourceCode" id="cb40"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" tabindex="-1"></a>pwr_slow_min_spending <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb40-2"><a href="#cb40-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
+<span id="cb40-3"><a href="#cb40-3" tabindex="-1"></a>  <span class="at">gamma =</span> design<span class="sc">$</span>gamma <span class="sc">/</span> <span class="dv">2</span>,</span>
+<span id="cb40-4"><a href="#cb40-4" tabindex="-1"></a>  <span class="at">targetEvents =</span> design<span class="sc">$</span>n.I,</span>
+<span id="cb40-5"><a href="#cb40-5" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
+<span id="cb40-6"><a href="#cb40-6" tabindex="-1"></a>  <span class="at">minN =</span> <span class="fu">c</span>(<span class="cn">NA</span>, total_N, total_N),</span>
+<span id="cb40-7"><a href="#cb40-7" tabindex="-1"></a>  <span class="at">minFollowUp =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">2</span>, <span class="dv">12</span>),</span>
+<span id="cb40-8"><a href="#cb40-8" tabindex="-1"></a>  <span class="at">maxExtension =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">12</span>, <span class="dv">20</span>),</span>
+<span id="cb40-9"><a href="#cb40-9" tabindex="-1"></a>  <span class="at">spending =</span> <span class="st">&quot;min_planned_actual&quot;</span></span>
+<span id="cb40-10"><a href="#cb40-10" tabindex="-1"></a>)</span></code></pre></div>
 <pre><code>## Warning in
 ## find_time_for_events(total_event_targets[analysis_index]):
 ## Target 353 events may not be achievable</code></pre>
-<div class="sourceCode" id="cb30"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" tabindex="-1"></a>spending_frac_used <span class="ot">&lt;-</span> <span class="fu">pmin</span>(planned_info_rates, pwr_slow_ir<span class="sc">$</span>timing)</span>
-<span id="cb30-2"><a href="#cb30-2" tabindex="-1"></a>spending_frac_used[design<span class="sc">$</span>k] <span class="ot">&lt;-</span> <span class="dv">1</span></span>
-<span id="cb30-3"><a href="#cb30-3" tabindex="-1"></a></span>
-<span id="cb30-4"><a href="#cb30-4" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb30-5"><a href="#cb30-5" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span>design<span class="sc">$</span>k,</span>
-<span id="cb30-6"><a href="#cb30-6" tabindex="-1"></a>  <span class="at">Actual_Events =</span> <span class="fu">round</span>(pwr_slow_ir<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
-<span id="cb30-7"><a href="#cb30-7" tabindex="-1"></a>  <span class="at">Actual_InfoFrac =</span> <span class="fu">round</span>(pwr_slow_ir<span class="sc">$</span>timing, <span class="dv">3</span>),</span>
-<span id="cb30-8"><a href="#cb30-8" tabindex="-1"></a>  <span class="at">Planned_InfoFrac =</span> <span class="fu">round</span>(planned_info_rates, <span class="dv">3</span>),</span>
-<span id="cb30-9"><a href="#cb30-9" tabindex="-1"></a>  <span class="at">Spending_Frac =</span> <span class="fu">round</span>(spending_frac_used, <span class="dv">3</span>)</span>
-<span id="cb30-10"><a href="#cb30-10" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb42"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb42-2"><a href="#cb42-2" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span>design<span class="sc">$</span>k,</span>
+<span id="cb42-3"><a href="#cb42-3" tabindex="-1"></a>  <span class="at">Planned_Events =</span> <span class="fu">round</span>(design<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
+<span id="cb42-4"><a href="#cb42-4" tabindex="-1"></a>  <span class="at">Scenario_Events =</span> <span class="fu">round</span>(pwr_slow_min_spending<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
+<span id="cb42-5"><a href="#cb42-5" tabindex="-1"></a>  <span class="at">Effective_Spending_Time =</span> <span class="fu">round</span>(</span>
+<span id="cb42-6"><a href="#cb42-6" tabindex="-1"></a>    <span class="fu">pmin</span>(design<span class="sc">$</span>n.I, pwr_slow_min_spending<span class="sc">$</span>n.I) <span class="sc">/</span> design<span class="sc">$</span>n.I[design<span class="sc">$</span>k],</span>
+<span id="cb42-7"><a href="#cb42-7" tabindex="-1"></a>    <span class="dv">3</span></span>
+<span id="cb42-8"><a href="#cb42-8" tabindex="-1"></a>  )</span>
+<span id="cb42-9"><a href="#cb42-9" tabindex="-1"></a>)</span></code></pre></div>
+<pre><code>##   Analysis Planned_Events Scenario_Events
+## 1        1          117.7            86.1
+## 2        2          235.5           189.3
+## 3        3          353.2           233.6
+##   Effective_Spending_Time
+## 1                   0.244
+## 2                   0.536
+## 3                   0.661</code></pre>
+<p>The same effective spending-time vector is used for the upper and
+lower bounds. Set <code>fullSpendingAtFinal = TRUE</code> to spend fully
+at the final analysis, corresponding to simtrial’s
+<code>fa_alpha_spending = &quot;full_alpha&quot;</code>; leave it
+<code>FALSE</code> for information-fraction final spending.</p>
+<div id="user-specified-spending-time-caps-with-informationrates" class="section level4">
+<h4>User-specified spending-time caps with
+<code>informationRates</code></h4>
+<p>For a spending schedule specified directly rather than through the
+reference design’s planned event counts, <code>informationRates</code>
+supplies planned information-fraction caps. The effective spending time
+is <code>pmin(informationRates, actual_timing)</code> at each analysis.
+This prevents spending ahead of the planned information schedule when
+events arrive faster than planned and ahead of the information actually
+accumulated when events arrive slower. If <code>informationRates</code>
+is supplied, it takes precedence over <code>spending = &quot;calendar&quot;</code>
+and over manual <code>usTime</code> / <code>lsTime</code> overrides.</p>
+<p>Setting <code>fullSpendingAtFinal = TRUE</code> forces both the upper
+and lower effective spending times at the final analysis to 1 after the
+caps are applied. The example below uses a final planned
+information-fraction cap of 0.95 to show the effect explicitly. Without
+<code>fullSpendingAtFinal</code>, the final effective spending time
+would remain 0.95 rather than 1.</p>
+<div class="sourceCode" id="cb44"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" tabindex="-1"></a><span class="co"># Scenario 1 with informationRates and fullSpendingAtFinal</span></span>
+<span id="cb44-2"><a href="#cb44-2" tabindex="-1"></a>planned_info_rates <span class="ot">&lt;-</span> <span class="fu">c</span>(design<span class="sc">$</span>timing[<span class="sc">-</span>design<span class="sc">$</span>k], <span class="fl">0.95</span>)</span>
+<span id="cb44-3"><a href="#cb44-3" tabindex="-1"></a></span>
+<span id="cb44-4"><a href="#cb44-4" tabindex="-1"></a>pwr_slow_ir <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb44-5"><a href="#cb44-5" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
+<span id="cb44-6"><a href="#cb44-6" tabindex="-1"></a>  <span class="at">gamma =</span> design<span class="sc">$</span>gamma <span class="sc">/</span> <span class="dv">2</span>,</span>
+<span id="cb44-7"><a href="#cb44-7" tabindex="-1"></a>  <span class="at">targetEvents =</span> design<span class="sc">$</span>n.I,</span>
+<span id="cb44-8"><a href="#cb44-8" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
+<span id="cb44-9"><a href="#cb44-9" tabindex="-1"></a>  <span class="at">minN =</span> <span class="fu">c</span>(<span class="cn">NA</span>, total_N, total_N),</span>
+<span id="cb44-10"><a href="#cb44-10" tabindex="-1"></a>  <span class="at">minFollowUp =</span> <span class="fu">c</span>(<span class="cn">NA</span>, <span class="dv">2</span>, <span class="dv">12</span>),</span>
+<span id="cb44-11"><a href="#cb44-11" tabindex="-1"></a>  <span class="at">maxExtension =</span> <span class="fu">c</span>(<span class="dv">3</span>, <span class="dv">12</span>, <span class="dv">20</span>),</span>
+<span id="cb44-12"><a href="#cb44-12" tabindex="-1"></a>  <span class="at">informationRates =</span> planned_info_rates,</span>
+<span id="cb44-13"><a href="#cb44-13" tabindex="-1"></a>  <span class="at">fullSpendingAtFinal =</span> <span class="cn">TRUE</span></span>
+<span id="cb44-14"><a href="#cb44-14" tabindex="-1"></a>)</span></code></pre></div>
+<pre><code>## Warning in
+## find_time_for_events(total_event_targets[analysis_index]):
+## Target 353 events may not be achievable</code></pre>
+<div class="sourceCode" id="cb46"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" tabindex="-1"></a>effective_spending_time <span class="ot">&lt;-</span> <span class="fu">pmin</span>(planned_info_rates, pwr_slow_ir<span class="sc">$</span>timing)</span>
+<span id="cb46-2"><a href="#cb46-2" tabindex="-1"></a>effective_spending_time[design<span class="sc">$</span>k] <span class="ot">&lt;-</span> <span class="dv">1</span></span>
+<span id="cb46-3"><a href="#cb46-3" tabindex="-1"></a></span>
+<span id="cb46-4"><a href="#cb46-4" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb46-5"><a href="#cb46-5" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span>design<span class="sc">$</span>k,</span>
+<span id="cb46-6"><a href="#cb46-6" tabindex="-1"></a>  <span class="at">Actual_Events =</span> <span class="fu">round</span>(pwr_slow_ir<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
+<span id="cb46-7"><a href="#cb46-7" tabindex="-1"></a>  <span class="at">Actual_InfoFrac =</span> <span class="fu">round</span>(pwr_slow_ir<span class="sc">$</span>timing, <span class="dv">3</span>),</span>
+<span id="cb46-8"><a href="#cb46-8" tabindex="-1"></a>  <span class="at">Planned_InfoFrac =</span> <span class="fu">round</span>(planned_info_rates, <span class="dv">3</span>),</span>
+<span id="cb46-9"><a href="#cb46-9" tabindex="-1"></a>  <span class="at">Effective_Spending_Time =</span> <span class="fu">round</span>(effective_spending_time, <span class="dv">3</span>),</span>
+<span id="cb46-10"><a href="#cb46-10" tabindex="-1"></a>  <span class="at">Futility_Bound =</span> <span class="fu">round</span>(pwr_slow_ir<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">3</span>),</span>
+<span id="cb46-11"><a href="#cb46-11" tabindex="-1"></a>  <span class="at">Incremental_Beta_Spend =</span> <span class="fu">round</span>(pwr_slow_ir<span class="sc">$</span>lower<span class="sc">$</span>spend, <span class="dv">4</span>)</span>
+<span id="cb46-12"><a href="#cb46-12" tabindex="-1"></a>)</span></code></pre></div>
 <pre><code>##   Analysis Actual_Events Actual_InfoFrac Planned_InfoFrac
 ## 1        1          86.1           0.369            0.333
 ## 2        2         189.3           0.811            0.667
 ## 3        3         233.6           1.000            0.950
-##   Spending_Frac
-## 1         0.333
-## 2         0.667
-## 3         1.000</code></pre>
-<div class="sourceCode" id="cb32"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power (default spending):       &quot;</span>, <span class="fu">round</span>(pwr_slow<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+##   Effective_Spending_Time Futility_Bound
+## 1                   0.333         -0.166
+## 2                   0.667          1.173
+## 3                   1.000          1.981
+##   Incremental_Beta_Spend
+## 1                 0.0148
+## 2                 0.0289
+## 3                 0.0563</code></pre>
+<div class="sourceCode" id="cb48"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power (default spending):       &quot;</span>, <span class="fu">round</span>(pwr_slow<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Power (default spending):        74.3 %</code></pre>
-<div class="sourceCode" id="cb34"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power (capped + full final):    &quot;</span>, <span class="fu">round</span>(pwr_slow_ir<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb50"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power (capped + full final):    &quot;</span>, <span class="fu">round</span>(pwr_slow_ir<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Power (capped + full final):     76.2 %</code></pre>
-<p>With <code>fullSpendingAtFinal = TRUE</code>, the final spending
-fraction is 1 even though the capped planned-vs-actual fraction would
-otherwise be 0.95. This produces slightly different final bounds
-compared to the same <code>informationRates</code> specification with
+<p>With <code>fullSpendingAtFinal = TRUE</code>, the final upper and
+lower effective spending times are 1 even though the planned-vs-actual
+cap would otherwise be 0.95. The displayed incremental beta spending
+shows how design beta is allocated across the recalibrated futility
+bounds. This produces slightly different final bounds compared to the
+same <code>informationRates</code> specification with
 <code>fullSpendingAtFinal = FALSE</code>.</p>
 </div>
 </div>
-<div id="comparison-with-gsdesign-power-plots" class="section level2">
-<h2>Comparison with gsDesign power plots</h2>
+</div>
+<div id="additional-and-advanced-examples" class="section level2">
+<h2>Additional and advanced examples</h2>
+<p>The remaining sections cover validation against standard power plots
+and more specialized changes to spending, alpha, and stratified
+assumptions. They are useful when the basic scenario-and-timing workflow
+above is not sufficient. For instance, in the following example the
+impact of fixing event counts rather than calendar times is shown across
+a range of hazard ratios.</p>
+<div id="comparison-with-gsdesign-power-plots" class="section level3">
+<h3>Comparison with gsDesign power plots</h3>
 <p>The <code>gsDesign</code> package provides power plots via
 <code>plot(design, plottype = 2)</code>. These hold event counts fixed
 at the design values and vary only the drift parameter <span class="math inline">\(\theta\)</span>. The table below compares three
@@ -898,29 +1434,29 @@ calendar times adjust.</li>
 <code>plannedCalendarTime = design$T</code>. Calendar times are held
 constant; events change with the assumed HR.</li>
 </ul>
-<div class="sourceCode" id="cb36"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" tabindex="-1"></a>design_events <span class="ot">&lt;-</span> design<span class="sc">$</span>n.I</span>
-<span id="cb36-2"><a href="#cb36-2" tabindex="-1"></a>hr_grid <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fl">0.55</span>, <span class="fl">0.95</span>, <span class="at">by =</span> <span class="fl">0.05</span>)</span>
-<span id="cb36-3"><a href="#cb36-3" tabindex="-1"></a></span>
-<span id="cb36-4"><a href="#cb36-4" tabindex="-1"></a>comparison <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb36-5"><a href="#cb36-5" tabindex="-1"></a>  <span class="at">HR =</span> hr_grid,</span>
-<span id="cb36-6"><a href="#cb36-6" tabindex="-1"></a>  <span class="at">gsDesign_plot =</span> <span class="fu">sapply</span>(hr_grid, <span class="cf">function</span>(h) {</span>
-<span id="cb36-7"><a href="#cb36-7" tabindex="-1"></a>    delta_ratio <span class="ot">&lt;-</span> <span class="fu">abs</span>(<span class="fu">log</span>(h)) <span class="sc">/</span> <span class="fu">abs</span>(<span class="fu">log</span>(design<span class="sc">$</span>hr))</span>
-<span id="cb36-8"><a href="#cb36-8" tabindex="-1"></a>    theta_h <span class="ot">&lt;-</span> design<span class="sc">$</span>delta <span class="sc">*</span> delta_ratio</span>
-<span id="cb36-9"><a href="#cb36-9" tabindex="-1"></a>    gsp <span class="ot">&lt;-</span> gsDesign<span class="sc">::</span><span class="fu">gsProbability</span>(</span>
-<span id="cb36-10"><a href="#cb36-10" tabindex="-1"></a>      <span class="at">k =</span> design<span class="sc">$</span>k, <span class="at">theta =</span> theta_h,</span>
-<span id="cb36-11"><a href="#cb36-11" tabindex="-1"></a>      <span class="at">n.I =</span> design<span class="sc">$</span>n.I,</span>
-<span id="cb36-12"><a href="#cb36-12" tabindex="-1"></a>      <span class="at">a =</span> design<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="at">b =</span> design<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="at">r =</span> <span class="dv">18</span>)</span>
-<span id="cb36-13"><a href="#cb36-13" tabindex="-1"></a>    <span class="fu">sum</span>(gsp<span class="sc">$</span>upper<span class="sc">$</span>prob)</span>
-<span id="cb36-14"><a href="#cb36-14" tabindex="-1"></a>  }),</span>
-<span id="cb36-15"><a href="#cb36-15" tabindex="-1"></a>  <span class="at">fixed_events =</span> <span class="fu">sapply</span>(hr_grid, <span class="cf">function</span>(h) {</span>
-<span id="cb36-16"><a href="#cb36-16" tabindex="-1"></a>    <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design, <span class="at">hr =</span> h, <span class="at">targetEvents =</span> design_events)<span class="sc">$</span>power</span>
-<span id="cb36-17"><a href="#cb36-17" tabindex="-1"></a>  }),</span>
-<span id="cb36-18"><a href="#cb36-18" tabindex="-1"></a>  <span class="at">fixed_calendar =</span> <span class="fu">sapply</span>(hr_grid, <span class="cf">function</span>(h) {</span>
-<span id="cb36-19"><a href="#cb36-19" tabindex="-1"></a>    <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design, <span class="at">hr =</span> h, <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T)<span class="sc">$</span>power</span>
-<span id="cb36-20"><a href="#cb36-20" tabindex="-1"></a>  })</span>
-<span id="cb36-21"><a href="#cb36-21" tabindex="-1"></a>)</span>
-<span id="cb36-22"><a href="#cb36-22" tabindex="-1"></a>comparison[, <span class="sc">-</span><span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="fu">round</span>(comparison[, <span class="sc">-</span><span class="dv">1</span>] <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>)</span>
-<span id="cb36-23"><a href="#cb36-23" tabindex="-1"></a>comparison</span></code></pre></div>
+<div class="sourceCode" id="cb52"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" tabindex="-1"></a>design_events <span class="ot">&lt;-</span> design<span class="sc">$</span>n.I</span>
+<span id="cb52-2"><a href="#cb52-2" tabindex="-1"></a>hr_grid <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fl">0.55</span>, <span class="fl">0.95</span>, <span class="at">by =</span> <span class="fl">0.05</span>)</span>
+<span id="cb52-3"><a href="#cb52-3" tabindex="-1"></a></span>
+<span id="cb52-4"><a href="#cb52-4" tabindex="-1"></a>comparison <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb52-5"><a href="#cb52-5" tabindex="-1"></a>  <span class="at">HR =</span> hr_grid,</span>
+<span id="cb52-6"><a href="#cb52-6" tabindex="-1"></a>  <span class="at">gsDesign_plot =</span> <span class="fu">sapply</span>(hr_grid, <span class="cf">function</span>(h) {</span>
+<span id="cb52-7"><a href="#cb52-7" tabindex="-1"></a>    delta_ratio <span class="ot">&lt;-</span> <span class="fu">abs</span>(<span class="fu">log</span>(h)) <span class="sc">/</span> <span class="fu">abs</span>(<span class="fu">log</span>(design<span class="sc">$</span>hr))</span>
+<span id="cb52-8"><a href="#cb52-8" tabindex="-1"></a>    theta_h <span class="ot">&lt;-</span> design<span class="sc">$</span>delta <span class="sc">*</span> delta_ratio</span>
+<span id="cb52-9"><a href="#cb52-9" tabindex="-1"></a>    gsp <span class="ot">&lt;-</span> gsDesign<span class="sc">::</span><span class="fu">gsProbability</span>(</span>
+<span id="cb52-10"><a href="#cb52-10" tabindex="-1"></a>      <span class="at">k =</span> design<span class="sc">$</span>k, <span class="at">theta =</span> theta_h,</span>
+<span id="cb52-11"><a href="#cb52-11" tabindex="-1"></a>      <span class="at">n.I =</span> design<span class="sc">$</span>n.I,</span>
+<span id="cb52-12"><a href="#cb52-12" tabindex="-1"></a>      <span class="at">a =</span> design<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="at">b =</span> design<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="at">r =</span> <span class="dv">18</span>)</span>
+<span id="cb52-13"><a href="#cb52-13" tabindex="-1"></a>    <span class="fu">sum</span>(gsp<span class="sc">$</span>upper<span class="sc">$</span>prob)</span>
+<span id="cb52-14"><a href="#cb52-14" tabindex="-1"></a>  }),</span>
+<span id="cb52-15"><a href="#cb52-15" tabindex="-1"></a>  <span class="at">fixed_events =</span> <span class="fu">sapply</span>(hr_grid, <span class="cf">function</span>(h) {</span>
+<span id="cb52-16"><a href="#cb52-16" tabindex="-1"></a>    <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design, <span class="at">hr =</span> h, <span class="at">targetEvents =</span> design_events)<span class="sc">$</span>power</span>
+<span id="cb52-17"><a href="#cb52-17" tabindex="-1"></a>  }),</span>
+<span id="cb52-18"><a href="#cb52-18" tabindex="-1"></a>  <span class="at">fixed_calendar =</span> <span class="fu">sapply</span>(hr_grid, <span class="cf">function</span>(h) {</span>
+<span id="cb52-19"><a href="#cb52-19" tabindex="-1"></a>    <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design, <span class="at">hr =</span> h, <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T)<span class="sc">$</span>power</span>
+<span id="cb52-20"><a href="#cb52-20" tabindex="-1"></a>  })</span>
+<span id="cb52-21"><a href="#cb52-21" tabindex="-1"></a>)</span>
+<span id="cb52-22"><a href="#cb52-22" tabindex="-1"></a>comparison[, <span class="sc">-</span><span class="dv">1</span>] <span class="ot">&lt;-</span> <span class="fu">round</span>(comparison[, <span class="sc">-</span><span class="dv">1</span>] <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">2</span>)</span>
+<span id="cb52-23"><a href="#cb52-23" tabindex="-1"></a>comparison</span></code></pre></div>
 <pre><code>##     HR gsDesign_plot fixed_events fixed_calendar
 ## 1 0.55         99.95        99.95          99.92
 ## 2 0.60         99.57        99.57          99.43
@@ -946,29 +1482,29 @@ rate. This slightly changes the statistical information at each
 analysis, producing an “unconditional” power that accounts for the
 interplay between treatment effect and event accrual.</p></li>
 </ul>
-<div id="bounds-stability" class="section level3">
-<h3>Bounds stability</h3>
+<div id="bounds-stability" class="section level4">
+<h4>Bounds stability</h4>
 <p>When using <code>targetEvents</code>, the efficacy and futility
 bounds do not change with the assumed HR. The bounds are determined
 entirely by the design parameters (alpha/beta spending, information
 fractions, <code>n.fix</code>) and are reused directly from the input
 design <code>x</code> when the timing matches:</p>
-<div class="sourceCode" id="cb38"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" tabindex="-1"></a>design_events <span class="ot">&lt;-</span> design<span class="sc">$</span>n.I</span>
-<span id="cb38-2"><a href="#cb38-2" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Design bounds (Z-scale):</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb54"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" tabindex="-1"></a>design_events <span class="ot">&lt;-</span> design<span class="sc">$</span>n.I</span>
+<span id="cb54-2"><a href="#cb54-2" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Design bounds (Z-scale):</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Design bounds (Z-scale):</code></pre>
-<div class="sourceCode" id="cb40"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;  Efficacy:&quot;</span>, <span class="fu">round</span>(design<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb56"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;  Efficacy:&quot;</span>, <span class="fu">round</span>(design<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>##   Efficacy: 3.0107 2.5465 1.9992</code></pre>
-<div class="sourceCode" id="cb42"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;  Futility:&quot;</span>, <span class="fu">round</span>(design<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb58"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;  Futility:&quot;</span>, <span class="fu">round</span>(design<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>##   Futility: -0.2388 0.941 1.9992</code></pre>
-<div class="sourceCode" id="cb44"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb44-1"><a href="#cb44-1" tabindex="-1"></a><span class="cf">for</span> (h <span class="cf">in</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">0.7</span>, <span class="fl">0.8</span>, <span class="fl">1.0</span>)) {</span>
-<span id="cb44-2"><a href="#cb44-2" tabindex="-1"></a>  pwr <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design, <span class="at">hr =</span> h, <span class="at">targetEvents =</span> design_events)</span>
-<span id="cb44-3"><a href="#cb44-3" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;HR=%.1f  Efficacy: %s  Futility: %s  (identical: %s)</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
-<span id="cb44-4"><a href="#cb44-4" tabindex="-1"></a>    h,</span>
-<span id="cb44-5"><a href="#cb44-5" tabindex="-1"></a>    <span class="fu">paste</span>(<span class="fu">round</span>(pwr<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>),</span>
-<span id="cb44-6"><a href="#cb44-6" tabindex="-1"></a>    <span class="fu">paste</span>(<span class="fu">round</span>(pwr<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>),</span>
-<span id="cb44-7"><a href="#cb44-7" tabindex="-1"></a>    <span class="fu">identical</span>(pwr<span class="sc">$</span>upper<span class="sc">$</span>bound, design<span class="sc">$</span>upper<span class="sc">$</span>bound) <span class="sc">&amp;&amp;</span></span>
-<span id="cb44-8"><a href="#cb44-8" tabindex="-1"></a>      <span class="fu">identical</span>(pwr<span class="sc">$</span>lower<span class="sc">$</span>bound, design<span class="sc">$</span>lower<span class="sc">$</span>bound)))</span>
-<span id="cb44-9"><a href="#cb44-9" tabindex="-1"></a>}</span></code></pre></div>
+<div class="sourceCode" id="cb60"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" tabindex="-1"></a><span class="cf">for</span> (h <span class="cf">in</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">0.7</span>, <span class="fl">0.8</span>, <span class="fl">1.0</span>)) {</span>
+<span id="cb60-2"><a href="#cb60-2" tabindex="-1"></a>  pwr <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design, <span class="at">hr =</span> h, <span class="at">targetEvents =</span> design_events)</span>
+<span id="cb60-3"><a href="#cb60-3" tabindex="-1"></a>  <span class="fu">cat</span>(<span class="fu">sprintf</span>(<span class="st">&quot;HR=%.1f  Efficacy: %s  Futility: %s  (identical: %s)</span><span class="sc">\n</span><span class="st">&quot;</span>,</span>
+<span id="cb60-4"><a href="#cb60-4" tabindex="-1"></a>    h,</span>
+<span id="cb60-5"><a href="#cb60-5" tabindex="-1"></a>    <span class="fu">paste</span>(<span class="fu">round</span>(pwr<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>),</span>
+<span id="cb60-6"><a href="#cb60-6" tabindex="-1"></a>    <span class="fu">paste</span>(<span class="fu">round</span>(pwr<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="at">collapse =</span> <span class="st">&quot;, &quot;</span>),</span>
+<span id="cb60-7"><a href="#cb60-7" tabindex="-1"></a>    <span class="fu">identical</span>(pwr<span class="sc">$</span>upper<span class="sc">$</span>bound, design<span class="sc">$</span>upper<span class="sc">$</span>bound) <span class="sc">&amp;&amp;</span></span>
+<span id="cb60-8"><a href="#cb60-8" tabindex="-1"></a>      <span class="fu">identical</span>(pwr<span class="sc">$</span>lower<span class="sc">$</span>bound, design<span class="sc">$</span>lower<span class="sc">$</span>bound)))</span>
+<span id="cb60-9"><a href="#cb60-9" tabindex="-1"></a>}</span></code></pre></div>
 <pre><code>## HR=0.5  Efficacy: 3.0107, 2.5465, 1.9992  Futility: -0.2388, 0.941, 1.9992  (identical: TRUE)
 ## HR=0.7  Efficacy: 3.0107, 2.5465, 1.9992  Futility: -0.2388, 0.941, 1.9992  (identical: TRUE)
 ## HR=0.8  Efficacy: 3.0107, 2.5465, 1.9992  Futility: -0.2388, 0.941, 1.9992  (identical: TRUE)
@@ -979,8 +1515,8 @@ fractions, so the bounds are appropriately recomputed via
 <code>gsDesign::gsDesign()</code>.</p>
 </div>
 </div>
-<div id="changing-alpha" class="section level2">
-<h2>Changing alpha</h2>
+<div id="changing-alpha" class="section level3">
+<h3>Changing alpha</h3>
 <p>A common use case is evaluating power at a different one-sided alpha
 level — for example, when a graphical multiplicity procedure initially
 allocates <span class="math inline">\(\alpha = 0.0125\)</span> to one
@@ -991,46 +1527,52 @@ available.</p>
 0.0125\)</span> and then ask: what is the power if we can test at <span class="math inline">\(\alpha = 0.025\)</span>?</p>
 <p>When <code>x</code> is provided and the information fractions
 (timing) match the original design, <code>gsSurvPower()</code>
-recalculates <strong>efficacy bounds</strong> at the new alpha using
-<code>gsDesign(test.type = 1)</code> (efficacy-only) while
-<strong>preserving the original futility bounds</strong> from
+recalculates <strong>efficacy bounds</strong> at the new alpha using the
+non-binding efficacy convention while <strong>preserving the original
+efficacy testing schedule and futility bounds</strong> from
 <code>x</code>. This follows the same convention as
 <code>gsBoundSummary()</code>. Any futility bound that would exceed the
 new efficacy bound is clipped.</p>
+<p>For test types 1, 4, 6, and 8 this non-binding calculation is
+appropriate for evaluating alpha propagated by a Maurer–Bretz graphical
+multiple-testing procedure. For binding test types 2, 3, 5, and 7, the
+calculation below is a planning sensitivity analysis only and should not
+be interpreted as graphical alpha recycling or as a sequential
+p-value.</p>
 <p>When timing changes (e.g., different <code>targetEvents</code>), both
 bounds are recomputed from scratch using the full <code>test.type</code>
 and spending functions.</p>
-<div class="sourceCode" id="cb46"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb46-1"><a href="#cb46-1" tabindex="-1"></a><span class="co"># Design at one-sided alpha = 0.0125</span></span>
-<span id="cb46-2"><a href="#cb46-2" tabindex="-1"></a>design_a0125 <span class="ot">&lt;-</span> <span class="fu">gsSurv</span>(</span>
-<span id="cb46-3"><a href="#cb46-3" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>, <span class="at">test.type =</span> <span class="dv">4</span>, <span class="at">alpha =</span> <span class="fl">0.0125</span>, <span class="at">sided =</span> <span class="dv">1</span>, <span class="at">beta =</span> <span class="fl">0.1</span>,</span>
-<span id="cb46-4"><a href="#cb46-4" tabindex="-1"></a>  <span class="at">sfu =</span> sfHSD, <span class="at">sfupar =</span> <span class="sc">-</span><span class="dv">4</span>, <span class="at">sfl =</span> sfHSD, <span class="at">sflpar =</span> <span class="sc">-</span><span class="dv">2</span>,</span>
-<span id="cb46-5"><a href="#cb46-5" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="dv">12</span>, <span class="at">hr =</span> <span class="fl">0.7</span>, <span class="at">hr0 =</span> <span class="dv">1</span>,</span>
-<span id="cb46-6"><a href="#cb46-6" tabindex="-1"></a>  <span class="at">eta =</span> <span class="fl">0.01</span>, <span class="at">gamma =</span> <span class="dv">10</span>, <span class="at">R =</span> <span class="dv">16</span>, <span class="at">minfup =</span> <span class="dv">12</span>, <span class="at">T =</span> <span class="dv">28</span></span>
-<span id="cb46-7"><a href="#cb46-7" tabindex="-1"></a>)</span>
-<span id="cb46-8"><a href="#cb46-8" tabindex="-1"></a></span>
-<span id="cb46-9"><a href="#cb46-9" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;=== Original design (alpha = 0.0125) ===</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb62"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" tabindex="-1"></a><span class="co"># Design at one-sided alpha = 0.0125</span></span>
+<span id="cb62-2"><a href="#cb62-2" tabindex="-1"></a>design_a0125 <span class="ot">&lt;-</span> <span class="fu">gsSurv</span>(</span>
+<span id="cb62-3"><a href="#cb62-3" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>, <span class="at">test.type =</span> <span class="dv">4</span>, <span class="at">alpha =</span> <span class="fl">0.0125</span>, <span class="at">sided =</span> <span class="dv">1</span>, <span class="at">beta =</span> <span class="fl">0.1</span>,</span>
+<span id="cb62-4"><a href="#cb62-4" tabindex="-1"></a>  <span class="at">sfu =</span> sfHSD, <span class="at">sfupar =</span> <span class="sc">-</span><span class="dv">4</span>, <span class="at">sfl =</span> sfHSD, <span class="at">sflpar =</span> <span class="sc">-</span><span class="dv">2</span>,</span>
+<span id="cb62-5"><a href="#cb62-5" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="dv">12</span>, <span class="at">hr =</span> <span class="fl">0.7</span>, <span class="at">hr0 =</span> <span class="dv">1</span>,</span>
+<span id="cb62-6"><a href="#cb62-6" tabindex="-1"></a>  <span class="at">eta =</span> <span class="fl">0.01</span>, <span class="at">gamma =</span> <span class="dv">10</span>, <span class="at">R =</span> <span class="dv">16</span>, <span class="at">minfup =</span> <span class="dv">12</span>, <span class="at">T =</span> <span class="dv">28</span></span>
+<span id="cb62-7"><a href="#cb62-7" tabindex="-1"></a>)</span>
+<span id="cb62-8"><a href="#cb62-8" tabindex="-1"></a></span>
+<span id="cb62-9"><a href="#cb62-9" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;=== Original design (alpha = 0.0125) ===</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## === Original design (alpha = 0.0125) ===</code></pre>
-<div class="sourceCode" id="cb48"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb48-1"><a href="#cb48-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Efficacy bounds:&quot;</span>, <span class="fu">round</span>(design_a0125<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb64"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Efficacy bounds:&quot;</span>, <span class="fu">round</span>(design_a0125<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Efficacy bounds: 3.2153 2.7838 2.2837</code></pre>
-<div class="sourceCode" id="cb50"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb50-1"><a href="#cb50-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Futility bounds:&quot;</span>, <span class="fu">round</span>(design_a0125<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb66"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Futility bounds:&quot;</span>, <span class="fu">round</span>(design_a0125<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Futility bounds: -0.0741 1.1739 2.2837</code></pre>
-<div class="sourceCode" id="cb52"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb52-1"><a href="#cb52-1" tabindex="-1"></a><span class="co"># Power at alpha = 0.025 with same event counts (timing preserved)</span></span>
-<span id="cb52-2"><a href="#cb52-2" tabindex="-1"></a>events_a0125 <span class="ot">&lt;-</span> design_a0125<span class="sc">$</span>n.I</span>
-<span id="cb52-3"><a href="#cb52-3" tabindex="-1"></a>pwr_a025 <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design_a0125, <span class="at">alpha =</span> <span class="fl">0.025</span>, <span class="at">targetEvents =</span> events_a0125)</span>
-<span id="cb52-4"><a href="#cb52-4" tabindex="-1"></a></span>
-<span id="cb52-5"><a href="#cb52-5" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;=== gsSurvPower at alpha = 0.025 ===</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb68"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" tabindex="-1"></a><span class="co"># Power at alpha = 0.025 with same event counts (timing preserved)</span></span>
+<span id="cb68-2"><a href="#cb68-2" tabindex="-1"></a>events_a0125 <span class="ot">&lt;-</span> design_a0125<span class="sc">$</span>n.I</span>
+<span id="cb68-3"><a href="#cb68-3" tabindex="-1"></a>pwr_a025 <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design_a0125, <span class="at">alpha =</span> <span class="fl">0.025</span>, <span class="at">targetEvents =</span> events_a0125)</span>
+<span id="cb68-4"><a href="#cb68-4" tabindex="-1"></a></span>
+<span id="cb68-5"><a href="#cb68-5" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;=== gsSurvPower at alpha = 0.025 ===</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## === gsSurvPower at alpha = 0.025 ===</code></pre>
-<div class="sourceCode" id="cb54"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb54-1"><a href="#cb54-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Efficacy bounds:&quot;</span>, <span class="fu">round</span>(pwr_a025<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb70"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Efficacy bounds:&quot;</span>, <span class="fu">round</span>(pwr_a025<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Efficacy bounds: 3.0107 2.5465 1.9992</code></pre>
-<div class="sourceCode" id="cb56"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb56-1"><a href="#cb56-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Futility bounds:&quot;</span>, <span class="fu">round</span>(pwr_a025<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb72"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Futility bounds:&quot;</span>, <span class="fu">round</span>(pwr_a025<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Futility bounds: -0.0741 1.1739 1.9992</code></pre>
-<div class="sourceCode" id="cb58"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb58-1"><a href="#cb58-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:          &quot;</span>, <span class="fu">round</span>(pwr_a025<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n\n</span><span class="st">&quot;</span>)</span></code></pre></div>
-<pre><code>## Power:           88.6 %</code></pre>
-<div class="sourceCode" id="cb60"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb60-1"><a href="#cb60-1" tabindex="-1"></a><span class="co"># Cross-check: gsBoundSummary at the same alternate alpha</span></span>
-<span id="cb60-2"><a href="#cb60-2" tabindex="-1"></a><span class="co"># (only test.type 1, 4, 6, 7, 8 are supported)</span></span>
-<span id="cb60-3"><a href="#cb60-3" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;=== gsBoundSummary (alpha = 0.025) ===</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb74"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:          &quot;</span>, <span class="fu">round</span>(pwr_a025<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<pre><code>## Power:           93 %</code></pre>
+<div class="sourceCode" id="cb76"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" tabindex="-1"></a><span class="co"># Cross-check: gsBoundSummary at the same alternate alpha</span></span>
+<span id="cb76-2"><a href="#cb76-2" tabindex="-1"></a><span class="co"># (only non-binding test.type 1, 4, 6, and 8 are supported)</span></span>
+<span id="cb76-3"><a href="#cb76-3" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;=== gsBoundSummary (alpha = 0.025) ===</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## === gsBoundSummary (alpha = 0.025) ===</code></pre>
-<div class="sourceCode" id="cb62"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb62-1"><a href="#cb62-1" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">gsBoundSummary</span>(design_a0125, <span class="at">alpha =</span> <span class="fl">0.025</span>))</span></code></pre></div>
+<div class="sourceCode" id="cb78"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">gsBoundSummary</span>(design_a0125, <span class="at">alpha =</span> <span class="fl">0.025</span>))</span></code></pre></div>
 <pre><code>##     Analysis              Value α=0.0125 α=0.025 Futility
 ##    IA 1: 33%                  Z   3.2153  3.0107  -0.0741
 ##       N: 576        p (1-sided)   0.0007  0.0013   0.5295
@@ -1047,87 +1589,91 @@ and spending functions.</p>
 ##  Events: 416       ~HR at bound   0.7993  0.8219   0.7993
 ##    Month: 28   P(Cross) if HR=1   0.0116  0.0219   0.9884
 ##              P(Cross) if HR=0.7   0.9000  0.9295   0.1000</code></pre>
-<p>Note that <code>gsBoundSummary()</code> adds an <span class="math inline">\(\alpha = 0.025\)</span> column for
-<code>test.type</code> 1, 4, 6, 7, and 8. For binding types (3, 5),
-<code>gsBoundSummary()</code> does not support alternate alpha, but
-<code>gsSurvPower()</code> handles them using the same approach:
-recompute efficacy with <code>test.type = 1</code> at the new alpha and
-keep original futility bounds.</p>
-<div id="binding-type-example-test.type-3" class="section level3">
-<h3>Binding type example (test.type = 3)</h3>
-<div class="sourceCode" id="cb64"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb64-1"><a href="#cb64-1" tabindex="-1"></a>design3 <span class="ot">&lt;-</span> <span class="fu">gsSurv</span>(</span>
-<span id="cb64-2"><a href="#cb64-2" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>, <span class="at">test.type =</span> <span class="dv">3</span>, <span class="at">alpha =</span> <span class="fl">0.0125</span>, <span class="at">sided =</span> <span class="dv">1</span>, <span class="at">beta =</span> <span class="fl">0.1</span>,</span>
-<span id="cb64-3"><a href="#cb64-3" tabindex="-1"></a>  <span class="at">sfu =</span> sfHSD, <span class="at">sfupar =</span> <span class="sc">-</span><span class="dv">4</span>, <span class="at">sfl =</span> sfHSD, <span class="at">sflpar =</span> <span class="sc">-</span><span class="dv">2</span>,</span>
-<span id="cb64-4"><a href="#cb64-4" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="dv">12</span>, <span class="at">hr =</span> <span class="fl">0.7</span>, <span class="at">eta =</span> <span class="fl">0.01</span>,</span>
-<span id="cb64-5"><a href="#cb64-5" tabindex="-1"></a>  <span class="at">gamma =</span> <span class="dv">10</span>, <span class="at">R =</span> <span class="dv">16</span>, <span class="at">minfup =</span> <span class="dv">12</span>, <span class="at">T =</span> <span class="dv">28</span></span>
-<span id="cb64-6"><a href="#cb64-6" tabindex="-1"></a>)</span>
-<span id="cb64-7"><a href="#cb64-7" tabindex="-1"></a>events3 <span class="ot">&lt;-</span> design3<span class="sc">$</span>n.I</span>
-<span id="cb64-8"><a href="#cb64-8" tabindex="-1"></a></span>
-<span id="cb64-9"><a href="#cb64-9" tabindex="-1"></a>pwr3_a025 <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design3, <span class="at">alpha =</span> <span class="fl">0.025</span>, <span class="at">targetEvents =</span> events3)</span>
-<span id="cb64-10"><a href="#cb64-10" tabindex="-1"></a></span>
-<span id="cb64-11"><a href="#cb64-11" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;=== Binding futility (test.type=3) at alpha = 0.025 ===</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<p>Note that <code>gsBoundSummary()</code> adds an <span class="math inline">\(\alpha = 0.025\)</span> column for non-binding
+<code>test.type</code> 1, 4, 6, and 8. It does not support alternate
+alpha for binding types 2, 3, 5, or 7. <code>gsSurvPower()</code> can
+still recompute efficacy with the non-binding convention for a binding
+input design, retain the original <code>testUpper</code> schedule, and
+keep the original futility bounds, but that result is a planning
+sensitivity analysis rather than a Maurer–Bretz multiplicity
+calculation.</p>
+<div id="binding-type-planning-sensitivity-example-test.type-3" class="section level4">
+<h4>Binding type planning sensitivity example (test.type = 3)</h4>
+<div class="sourceCode" id="cb80"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb80-1"><a href="#cb80-1" tabindex="-1"></a>design3 <span class="ot">&lt;-</span> <span class="fu">gsSurv</span>(</span>
+<span id="cb80-2"><a href="#cb80-2" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>, <span class="at">test.type =</span> <span class="dv">3</span>, <span class="at">alpha =</span> <span class="fl">0.0125</span>, <span class="at">sided =</span> <span class="dv">1</span>, <span class="at">beta =</span> <span class="fl">0.1</span>,</span>
+<span id="cb80-3"><a href="#cb80-3" tabindex="-1"></a>  <span class="at">sfu =</span> sfHSD, <span class="at">sfupar =</span> <span class="sc">-</span><span class="dv">4</span>, <span class="at">sfl =</span> sfHSD, <span class="at">sflpar =</span> <span class="sc">-</span><span class="dv">2</span>,</span>
+<span id="cb80-4"><a href="#cb80-4" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="dv">12</span>, <span class="at">hr =</span> <span class="fl">0.7</span>, <span class="at">eta =</span> <span class="fl">0.01</span>,</span>
+<span id="cb80-5"><a href="#cb80-5" tabindex="-1"></a>  <span class="at">gamma =</span> <span class="dv">10</span>, <span class="at">R =</span> <span class="dv">16</span>, <span class="at">minfup =</span> <span class="dv">12</span>, <span class="at">T =</span> <span class="dv">28</span></span>
+<span id="cb80-6"><a href="#cb80-6" tabindex="-1"></a>)</span>
+<span id="cb80-7"><a href="#cb80-7" tabindex="-1"></a>events3 <span class="ot">&lt;-</span> design3<span class="sc">$</span>n.I</span>
+<span id="cb80-8"><a href="#cb80-8" tabindex="-1"></a></span>
+<span id="cb80-9"><a href="#cb80-9" tabindex="-1"></a>pwr3_a025 <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(<span class="at">x =</span> design3, <span class="at">alpha =</span> <span class="fl">0.025</span>, <span class="at">targetEvents =</span> events3)</span>
+<span id="cb80-10"><a href="#cb80-10" tabindex="-1"></a></span>
+<span id="cb80-11"><a href="#cb80-11" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;=== Binding futility (test.type=3) at alpha = 0.025 ===</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## === Binding futility (test.type=3) at alpha = 0.025 ===</code></pre>
-<div class="sourceCode" id="cb66"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb66-1"><a href="#cb66-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Original efficacy:&quot;</span>, <span class="fu">round</span>(design3<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb82"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb82-1"><a href="#cb82-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Original efficacy:&quot;</span>, <span class="fu">round</span>(design3<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Original efficacy: 3.2153 2.7835 2.2484</code></pre>
-<div class="sourceCode" id="cb68"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb68-1"><a href="#cb68-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;New efficacy:     &quot;</span>, <span class="fu">round</span>(pwr3_a025<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb84"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb84-1"><a href="#cb84-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;New efficacy:     &quot;</span>, <span class="fu">round</span>(pwr3_a025<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## New efficacy:      3.0107 2.5465 1.9992</code></pre>
-<div class="sourceCode" id="cb70"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb70-1"><a href="#cb70-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Original futility:&quot;</span>, <span class="fu">round</span>(design3<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb86"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb86-1"><a href="#cb86-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Original futility:&quot;</span>, <span class="fu">round</span>(design3<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Original futility: -0.0936 1.1463 2.2484</code></pre>
-<div class="sourceCode" id="cb72"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb72-1"><a href="#cb72-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;New futility:     &quot;</span>, <span class="fu">round</span>(pwr3_a025<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb88"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb88-1"><a href="#cb88-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;New futility:     &quot;</span>, <span class="fu">round</span>(pwr3_a025<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## New futility:      -0.0936 1.1463 1.9992</code></pre>
-<div class="sourceCode" id="cb74"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb74-1"><a href="#cb74-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:            &quot;</span>, <span class="fu">round</span>(pwr3_a025<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
-<pre><code>## Power:             88.2 %</code></pre>
+<div class="sourceCode" id="cb90"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb90-1"><a href="#cb90-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:            &quot;</span>, <span class="fu">round</span>(pwr3_a025<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<pre><code>## Power:             92.7 %</code></pre>
 <p>The futility bounds are preserved from the original design. At the
 final analysis where the original futility bound equals the original
 efficacy bound, the new efficacy bound (which is lower) becomes the clip
 point.</p>
 <p>The output retains the original <code>test.type</code> and records
 the new <code>alpha</code>:</p>
-<div class="sourceCode" id="cb76"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb76-1"><a href="#cb76-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;test.type:&quot;</span>, pwr3_a025<span class="sc">$</span>test.type, <span class="st">&quot;(same as input design)</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb92"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb92-1"><a href="#cb92-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;test.type:&quot;</span>, pwr3_a025<span class="sc">$</span>test.type, <span class="st">&quot;(same as input design)</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## test.type: 3 (same as input design)</code></pre>
-<div class="sourceCode" id="cb78"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb78-1"><a href="#cb78-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;alpha:    &quot;</span>, pwr3_a025<span class="sc">$</span>alpha, <span class="st">&quot;(updated to new value)</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb94"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb94-1"><a href="#cb94-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;alpha:    &quot;</span>, pwr3_a025<span class="sc">$</span>alpha, <span class="st">&quot;(updated to new value)</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## alpha:     0.025 (updated to new value)</code></pre>
 </div>
 </div>
-<div id="example-event-based-timing" class="section level2">
-<h2>Example: event-based timing</h2>
+<div id="event-based-timing" class="section level3">
+<h3>Event-based timing</h3>
 <p>Instead of calendar times, analyses can be triggered by target event
-counts:</p>
-<div class="sourceCode" id="cb80"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb80-1"><a href="#cb80-1" tabindex="-1"></a>pwr_events <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
-<span id="cb80-2"><a href="#cb80-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
-<span id="cb80-3"><a href="#cb80-3" tabindex="-1"></a>  <span class="at">targetEvents =</span> <span class="fu">c</span>(<span class="dv">75</span>, <span class="dv">150</span>, <span class="dv">225</span>)</span>
-<span id="cb80-4"><a href="#cb80-4" tabindex="-1"></a>)</span>
-<span id="cb80-5"><a href="#cb80-5" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Analysis times:&quot;</span>, <span class="fu">round</span>(pwr_events<span class="sc">$</span>T, <span class="dv">1</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+counts. For instance, the following example fixes the information at
+each analysis through event targets while allowing the expected calendar
+times to adjust.</p>
+<div class="sourceCode" id="cb96"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb96-1"><a href="#cb96-1" tabindex="-1"></a>pwr_events <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb96-2"><a href="#cb96-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
+<span id="cb96-3"><a href="#cb96-3" tabindex="-1"></a>  <span class="at">targetEvents =</span> <span class="fu">c</span>(<span class="dv">75</span>, <span class="dv">150</span>, <span class="dv">225</span>)</span>
+<span id="cb96-4"><a href="#cb96-4" tabindex="-1"></a>)</span>
+<span id="cb96-5"><a href="#cb96-5" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Analysis times:&quot;</span>, <span class="fu">round</span>(pwr_events<span class="sc">$</span>T, <span class="dv">1</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Analysis times: 9.7 14.2 18.2</code></pre>
-<div class="sourceCode" id="cb82"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb82-1"><a href="#cb82-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Events at each analysis:&quot;</span>,</span>
-<span id="cb82-2"><a href="#cb82-2" tabindex="-1"></a>    <span class="fu">round</span>(pwr_events<span class="sc">$</span>n.I, <span class="dv">1</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb98"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb98-1"><a href="#cb98-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Events at each analysis:&quot;</span>,</span>
+<span id="cb98-2"><a href="#cb98-2" tabindex="-1"></a>    <span class="fu">round</span>(pwr_events<span class="sc">$</span>n.I, <span class="dv">1</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Events at each analysis: 75 150 225</code></pre>
-<div class="sourceCode" id="cb84"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb84-1"><a href="#cb84-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:&quot;</span>, <span class="fu">round</span>(pwr_events<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb100"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb100-1"><a href="#cb100-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:&quot;</span>, <span class="fu">round</span>(pwr_events<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Power: 73.5 %</code></pre>
 </div>
-<div id="example-slower-enrollment-at-fixed-analysis-times" class="section level2">
-<h2>Example: slower enrollment at fixed analysis times</h2>
+<div id="slower-enrollment-at-fixed-analysis-times" class="section level3">
+<h3>Slower enrollment at fixed analysis times</h3>
 <p>Another common sensitivity analysis is slower-than-planned
 enrollment. When calendar analysis times are fixed, slower enrollment
 reduces the expected number of events available at each look and
 therefore reduces power.</p>
-<div class="sourceCode" id="cb86"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb86-1"><a href="#cb86-1" tabindex="-1"></a>pwr_slow_enroll <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
-<span id="cb86-2"><a href="#cb86-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
-<span id="cb86-3"><a href="#cb86-3" tabindex="-1"></a>  <span class="at">gamma =</span> design<span class="sc">$</span>gamma <span class="sc">/</span> <span class="dv">2</span>,</span>
-<span id="cb86-4"><a href="#cb86-4" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T</span>
-<span id="cb86-5"><a href="#cb86-5" tabindex="-1"></a>)</span>
-<span id="cb86-6"><a href="#cb86-6" tabindex="-1"></a></span>
-<span id="cb86-7"><a href="#cb86-7" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Original final expected events:&quot;</span>, <span class="fu">round</span>(pwr_design<span class="sc">$</span>n.I[design<span class="sc">$</span>k], <span class="dv">1</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb102"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb102-1"><a href="#cb102-1" tabindex="-1"></a>pwr_slow_enroll <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb102-2"><a href="#cb102-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
+<span id="cb102-3"><a href="#cb102-3" tabindex="-1"></a>  <span class="at">gamma =</span> design<span class="sc">$</span>gamma <span class="sc">/</span> <span class="dv">2</span>,</span>
+<span id="cb102-4"><a href="#cb102-4" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T</span>
+<span id="cb102-5"><a href="#cb102-5" tabindex="-1"></a>)</span>
+<span id="cb102-6"><a href="#cb102-6" tabindex="-1"></a></span>
+<span id="cb102-7"><a href="#cb102-7" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Original final expected events:&quot;</span>, <span class="fu">round</span>(pwr_design<span class="sc">$</span>n.I[design<span class="sc">$</span>k], <span class="dv">1</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Original final expected events: 353.2</code></pre>
-<div class="sourceCode" id="cb88"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb88-1"><a href="#cb88-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Slower-enrollment final events:&quot;</span>, <span class="fu">round</span>(pwr_slow_enroll<span class="sc">$</span>n.I[design<span class="sc">$</span>k], <span class="dv">1</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb104"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb104-1"><a href="#cb104-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Slower-enrollment final events:&quot;</span>, <span class="fu">round</span>(pwr_slow_enroll<span class="sc">$</span>n.I[design<span class="sc">$</span>k], <span class="dv">1</span>), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Slower-enrollment final events: 176.6</code></pre>
-<div class="sourceCode" id="cb90"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb90-1"><a href="#cb90-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Original power:&quot;</span>, <span class="fu">round</span>(pwr_design<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb106"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb106-1"><a href="#cb106-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Original power:&quot;</span>, <span class="fu">round</span>(pwr_design<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Original power: 90 %</code></pre>
-<div class="sourceCode" id="cb92"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb92-1"><a href="#cb92-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Slower-enrollment power:&quot;</span>, <span class="fu">round</span>(pwr_slow_enroll<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb108"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb108-1"><a href="#cb108-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Slower-enrollment power:&quot;</span>, <span class="fu">round</span>(pwr_slow_enroll<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
 <pre><code>## Slower-enrollment power: 62.9 %</code></pre>
 </div>
-<div id="example-calendar-based-spending" class="section level2">
-<h2>Example: calendar-based spending</h2>
+<div id="calendar-based-spending" class="section level3">
+<h3>Calendar-based spending</h3>
 <p>By default, alpha and beta spending track statistical
 <strong>information fractions</strong> (<code>n.I / max(n.I)</code>).
 Setting <code>spending = &quot;calendar&quot;</code> instead ties spending to
@@ -1138,114 +1684,134 @@ the statistical information has accumulated the trial is already well
 past one-third of its calendar duration. The first analysis in this
 design occurs about 12.4 months into a 28-month trial—an information
 fraction of 0.333 but a calendar fraction of 0.444. Calendar spending
-therefore spends more alpha early, producing a less conservative interim
-efficacy bound and a slightly more conservative final bound.</p>
+therefore spends more alpha and beta early, producing less conservative
+interim efficacy and futility bounds and slightly more conservative
+final bounds.</p>
 <p>When <code>spending = &quot;calendar&quot;</code>, any user-supplied
 <code>usTime</code> and <code>lsTime</code> overrides are
 <strong>ignored</strong>; the realized analysis times determine spending
 fractions automatically.</p>
-<div class="sourceCode" id="cb94"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb94-1"><a href="#cb94-1" tabindex="-1"></a><span class="co"># Information-based spending (default)</span></span>
-<span id="cb94-2"><a href="#cb94-2" tabindex="-1"></a>pwr_info <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
-<span id="cb94-3"><a href="#cb94-3" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
-<span id="cb94-4"><a href="#cb94-4" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
-<span id="cb94-5"><a href="#cb94-5" tabindex="-1"></a>  <span class="at">spending =</span> <span class="st">&quot;information&quot;</span></span>
-<span id="cb94-6"><a href="#cb94-6" tabindex="-1"></a>)</span>
-<span id="cb94-7"><a href="#cb94-7" tabindex="-1"></a></span>
-<span id="cb94-8"><a href="#cb94-8" tabindex="-1"></a><span class="co"># Calendar-based spending</span></span>
-<span id="cb94-9"><a href="#cb94-9" tabindex="-1"></a>pwr_cal <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
-<span id="cb94-10"><a href="#cb94-10" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
-<span id="cb94-11"><a href="#cb94-11" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
-<span id="cb94-12"><a href="#cb94-12" tabindex="-1"></a>  <span class="at">spending =</span> <span class="st">&quot;calendar&quot;</span></span>
-<span id="cb94-13"><a href="#cb94-13" tabindex="-1"></a>)</span>
-<span id="cb94-14"><a href="#cb94-14" tabindex="-1"></a></span>
-<span id="cb94-15"><a href="#cb94-15" tabindex="-1"></a><span class="co"># Compare spending fractions and bounds</span></span>
-<span id="cb94-16"><a href="#cb94-16" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb94-17"><a href="#cb94-17" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span>design<span class="sc">$</span>k,</span>
-<span id="cb94-18"><a href="#cb94-18" tabindex="-1"></a>  <span class="at">Calendar_Time =</span> <span class="fu">round</span>(pwr_info<span class="sc">$</span>T, <span class="dv">1</span>),</span>
-<span id="cb94-19"><a href="#cb94-19" tabindex="-1"></a>  <span class="at">InfoFraction =</span> <span class="fu">round</span>(pwr_info<span class="sc">$</span>timing, <span class="dv">3</span>),</span>
-<span id="cb94-20"><a href="#cb94-20" tabindex="-1"></a>  <span class="at">CalendarFraction =</span> <span class="fu">round</span>(pwr_cal<span class="sc">$</span>T <span class="sc">/</span> <span class="fu">max</span>(pwr_cal<span class="sc">$</span>T), <span class="dv">3</span>),</span>
-<span id="cb94-21"><a href="#cb94-21" tabindex="-1"></a>  <span class="at">Bound_Info =</span> <span class="fu">round</span>(pwr_info<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>),</span>
-<span id="cb94-22"><a href="#cb94-22" tabindex="-1"></a>  <span class="at">Bound_Calendar =</span> <span class="fu">round</span>(pwr_cal<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>)</span>
-<span id="cb94-23"><a href="#cb94-23" tabindex="-1"></a>)</span></code></pre></div>
+<div class="sourceCode" id="cb110"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb110-1"><a href="#cb110-1" tabindex="-1"></a><span class="co"># Information-based spending (default)</span></span>
+<span id="cb110-2"><a href="#cb110-2" tabindex="-1"></a>pwr_info <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb110-3"><a href="#cb110-3" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
+<span id="cb110-4"><a href="#cb110-4" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
+<span id="cb110-5"><a href="#cb110-5" tabindex="-1"></a>  <span class="at">spending =</span> <span class="st">&quot;information&quot;</span></span>
+<span id="cb110-6"><a href="#cb110-6" tabindex="-1"></a>)</span>
+<span id="cb110-7"><a href="#cb110-7" tabindex="-1"></a></span>
+<span id="cb110-8"><a href="#cb110-8" tabindex="-1"></a><span class="co"># Calendar-based spending</span></span>
+<span id="cb110-9"><a href="#cb110-9" tabindex="-1"></a>pwr_cal <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb110-10"><a href="#cb110-10" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
+<span id="cb110-11"><a href="#cb110-11" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
+<span id="cb110-12"><a href="#cb110-12" tabindex="-1"></a>  <span class="at">spending =</span> <span class="st">&quot;calendar&quot;</span></span>
+<span id="cb110-13"><a href="#cb110-13" tabindex="-1"></a>)</span>
+<span id="cb110-14"><a href="#cb110-14" tabindex="-1"></a></span>
+<span id="cb110-15"><a href="#cb110-15" tabindex="-1"></a><span class="co"># Compare spending fractions and bounds</span></span>
+<span id="cb110-16"><a href="#cb110-16" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb110-17"><a href="#cb110-17" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span>design<span class="sc">$</span>k,</span>
+<span id="cb110-18"><a href="#cb110-18" tabindex="-1"></a>  <span class="at">Calendar_Time =</span> <span class="fu">round</span>(pwr_info<span class="sc">$</span>T, <span class="dv">1</span>),</span>
+<span id="cb110-19"><a href="#cb110-19" tabindex="-1"></a>  <span class="at">InfoFraction =</span> <span class="fu">round</span>(pwr_info<span class="sc">$</span>timing, <span class="dv">3</span>),</span>
+<span id="cb110-20"><a href="#cb110-20" tabindex="-1"></a>  <span class="at">CalendarFraction =</span> <span class="fu">round</span>(pwr_cal<span class="sc">$</span>T <span class="sc">/</span> <span class="fu">max</span>(pwr_cal<span class="sc">$</span>T), <span class="dv">3</span>),</span>
+<span id="cb110-21"><a href="#cb110-21" tabindex="-1"></a>  <span class="at">Efficacy_Info =</span> <span class="fu">round</span>(pwr_info<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>),</span>
+<span id="cb110-22"><a href="#cb110-22" tabindex="-1"></a>  <span class="at">Efficacy_Calendar =</span> <span class="fu">round</span>(pwr_cal<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="dv">4</span>),</span>
+<span id="cb110-23"><a href="#cb110-23" tabindex="-1"></a>  <span class="at">Futility_Info =</span> <span class="fu">round</span>(pwr_info<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>),</span>
+<span id="cb110-24"><a href="#cb110-24" tabindex="-1"></a>  <span class="at">Futility_Calendar =</span> <span class="fu">round</span>(pwr_cal<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="dv">4</span>),</span>
+<span id="cb110-25"><a href="#cb110-25" tabindex="-1"></a>  <span class="at">Beta_Spend_Info =</span> <span class="fu">round</span>(pwr_info<span class="sc">$</span>lower<span class="sc">$</span>spend, <span class="dv">4</span>),</span>
+<span id="cb110-26"><a href="#cb110-26" tabindex="-1"></a>  <span class="at">Beta_Spend_Calendar =</span> <span class="fu">round</span>(pwr_cal<span class="sc">$</span>lower<span class="sc">$</span>spend, <span class="dv">4</span>)</span>
+<span id="cb110-27"><a href="#cb110-27" tabindex="-1"></a>)</span></code></pre></div>
 <pre><code>##   Analysis Calendar_Time InfoFraction CalendarFraction
 ## 1        1          12.4        0.333            0.444
 ## 2        2          18.9        0.667            0.673
 ## 3        3          28.0        1.000            1.000
-##   Bound_Info Bound_Calendar
-## 1     3.0107         2.8359
-## 2     2.5465         2.5874
-## 3     1.9992         2.0058</code></pre>
+##   Efficacy_Info Efficacy_Calendar Futility_Info
+## 1        3.0107            2.8359       -0.2388
+## 2        2.5465            2.5874        0.9410
+## 3        1.9992            2.0058        1.9992
+##   Futility_Calendar Beta_Spend_Info Beta_Spend_Calendar
+## 1           -0.0593          0.0148              0.0224
+## 2            0.8902          0.0289              0.0222
+## 3            2.0058          0.0563              0.0555</code></pre>
 <p>At analysis 1 (month ~12), the calendar fraction (0.444)
 substantially exceeds the information fraction (0.333). Calendar
 spending allocates more alpha to this look, so the efficacy bound drops
 from 3.01 to 2.84— a meaningful difference for interim decision-making.
 By the final analysis the bounds nearly converge because both fractions
-equal 1.</p>
+equal 1. The same change allocates more design beta to the first look
+and raises the futility bound from -0.24 to -0.06, making early futility
+stopping easier.</p>
 <p>Note that passing <code>usTime</code> or <code>lsTime</code> with
 <code>spending = &quot;calendar&quot;</code> has no effect—the calendar fractions
 override them:</p>
-<div class="sourceCode" id="cb96"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb96-1"><a href="#cb96-1" tabindex="-1"></a>pwr_cal_override <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
-<span id="cb96-2"><a href="#cb96-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
-<span id="cb96-3"><a href="#cb96-3" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
-<span id="cb96-4"><a href="#cb96-4" tabindex="-1"></a>  <span class="at">spending =</span> <span class="st">&quot;calendar&quot;</span>,</span>
-<span id="cb96-5"><a href="#cb96-5" tabindex="-1"></a>  <span class="at">usTime =</span> <span class="fu">c</span>(<span class="fl">0.2</span>, <span class="fl">0.6</span>, <span class="dv">1</span>),</span>
-<span id="cb96-6"><a href="#cb96-6" tabindex="-1"></a>  <span class="at">lsTime =</span> <span class="fu">c</span>(<span class="fl">0.3</span>, <span class="fl">0.8</span>, <span class="dv">1</span>)</span>
-<span id="cb96-7"><a href="#cb96-7" tabindex="-1"></a>)</span>
-<span id="cb96-8"><a href="#cb96-8" tabindex="-1"></a></span>
-<span id="cb96-9"><a href="#cb96-9" tabindex="-1"></a><span class="co"># Bounds are identical regardless of usTime/lsTime</span></span>
-<span id="cb96-10"><a href="#cb96-10" tabindex="-1"></a><span class="fu">identical</span>(pwr_cal<span class="sc">$</span>upper<span class="sc">$</span>bound, pwr_cal_override<span class="sc">$</span>upper<span class="sc">$</span>bound)</span></code></pre></div>
+<div class="sourceCode" id="cb112"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb112-1"><a href="#cb112-1" tabindex="-1"></a>pwr_cal_override <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb112-2"><a href="#cb112-2" tabindex="-1"></a>  <span class="at">x =</span> design,</span>
+<span id="cb112-3"><a href="#cb112-3" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> design<span class="sc">$</span>T,</span>
+<span id="cb112-4"><a href="#cb112-4" tabindex="-1"></a>  <span class="at">spending =</span> <span class="st">&quot;calendar&quot;</span>,</span>
+<span id="cb112-5"><a href="#cb112-5" tabindex="-1"></a>  <span class="at">usTime =</span> <span class="fu">c</span>(<span class="fl">0.2</span>, <span class="fl">0.6</span>, <span class="dv">1</span>),</span>
+<span id="cb112-6"><a href="#cb112-6" tabindex="-1"></a>  <span class="at">lsTime =</span> <span class="fu">c</span>(<span class="fl">0.3</span>, <span class="fl">0.8</span>, <span class="dv">1</span>)</span>
+<span id="cb112-7"><a href="#cb112-7" tabindex="-1"></a>)</span>
+<span id="cb112-8"><a href="#cb112-8" tabindex="-1"></a></span>
+<span id="cb112-9"><a href="#cb112-9" tabindex="-1"></a><span class="co"># Bounds are identical regardless of usTime/lsTime</span></span>
+<span id="cb112-10"><a href="#cb112-10" tabindex="-1"></a><span class="fu">identical</span>(pwr_cal<span class="sc">$</span>upper<span class="sc">$</span>bound, pwr_cal_override<span class="sc">$</span>upper<span class="sc">$</span>bound)</span></code></pre></div>
 <pre><code>## [1] TRUE</code></pre>
 </div>
-<div id="example-stratified-event-targets" class="section level2">
-<h2>Example: stratified event targets</h2>
+<div id="stratified-event-targets" class="section level3">
+<h3>Stratified event targets</h3>
 <p>When a trial enrolls patients from multiple strata with different
 event rates, you may want to specify per-stratum event targets rather
-than a single overall number. <code>targetEvents</code> accepts a matrix
-with <code>k</code> rows (analyses) and <code>nstrata</code> columns
-(strata). Row sums give the overall target used to solve each analysis
-time.</p>
+than a single overall number. <code>targetEventsPerStratum</code>
+accepts a matrix with <code>k</code> rows (analyses) and
+<code>nstrata</code> columns (strata). The analysis waits until each
+non-<code>NA</code> entry in its row is reached. Because event rates can
+differ across strata, events in one stratum can exceed its requirement
+while the other stratum catches up; the overall count therefore need not
+equal the row sum.</p>
 <p>Consider a two-stratum design where stratum 1 has median survival of
-6 months and stratum 2 has 12 months. We target 30 events (20 + 10) at
-the interim and 60 events (40 + 20) at the final analysis:</p>
-<div class="sourceCode" id="cb98"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb98-1"><a href="#cb98-1" tabindex="-1"></a><span class="co"># Per-stratum event targets: rows = analyses, columns = strata</span></span>
-<span id="cb98-2"><a href="#cb98-2" tabindex="-1"></a>event_matrix <span class="ot">&lt;-</span> <span class="fu">matrix</span>(</span>
-<span id="cb98-3"><a href="#cb98-3" tabindex="-1"></a>  <span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">10</span>,   <span class="co"># interim: 20 from stratum 1, 10 from stratum 2</span></span>
-<span id="cb98-4"><a href="#cb98-4" tabindex="-1"></a>    <span class="dv">40</span>, <span class="dv">20</span>),  <span class="co"># final:   40 from stratum 1, 20 from stratum 2</span></span>
-<span id="cb98-5"><a href="#cb98-5" tabindex="-1"></a>  <span class="at">nrow =</span> <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span></span>
-<span id="cb98-6"><a href="#cb98-6" tabindex="-1"></a>)</span>
-<span id="cb98-7"><a href="#cb98-7" tabindex="-1"></a></span>
-<span id="cb98-8"><a href="#cb98-8" tabindex="-1"></a>pwr_strat <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
-<span id="cb98-9"><a href="#cb98-9" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">2</span>, <span class="at">test.type =</span> <span class="dv">1</span>, <span class="at">alpha =</span> <span class="fl">0.025</span>, <span class="at">sided =</span> <span class="dv">1</span>,</span>
-<span id="cb98-10"><a href="#cb98-10" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">matrix</span>(<span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="fu">c</span>(<span class="dv">6</span>, <span class="dv">12</span>), <span class="at">ncol =</span> <span class="dv">2</span>),</span>
-<span id="cb98-11"><a href="#cb98-11" tabindex="-1"></a>  <span class="at">hr =</span> <span class="fl">0.7</span>, <span class="at">eta =</span> <span class="fl">0.01</span>,</span>
-<span id="cb98-12"><a href="#cb98-12" tabindex="-1"></a>  <span class="at">gamma =</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">5</span>), <span class="at">ncol =</span> <span class="dv">2</span>), <span class="at">R =</span> <span class="dv">12</span>, <span class="at">ratio =</span> <span class="dv">1</span>,</span>
-<span id="cb98-13"><a href="#cb98-13" tabindex="-1"></a>  <span class="at">targetEvents =</span> event_matrix</span>
-<span id="cb98-14"><a href="#cb98-14" tabindex="-1"></a>)</span>
-<span id="cb98-15"><a href="#cb98-15" tabindex="-1"></a></span>
-<span id="cb98-16"><a href="#cb98-16" tabindex="-1"></a><span class="co"># The analysis times are solved so that total expected events</span></span>
-<span id="cb98-17"><a href="#cb98-17" tabindex="-1"></a><span class="co"># match the row sums of the target matrix</span></span>
-<span id="cb98-18"><a href="#cb98-18" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
-<span id="cb98-19"><a href="#cb98-19" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>,</span>
-<span id="cb98-20"><a href="#cb98-20" tabindex="-1"></a>  <span class="at">Target_Stratum1 =</span> event_matrix[, <span class="dv">1</span>],</span>
-<span id="cb98-21"><a href="#cb98-21" tabindex="-1"></a>  <span class="at">Target_Stratum2 =</span> event_matrix[, <span class="dv">2</span>],</span>
-<span id="cb98-22"><a href="#cb98-22" tabindex="-1"></a>  <span class="at">Target_Total =</span> <span class="fu">rowSums</span>(event_matrix),</span>
-<span id="cb98-23"><a href="#cb98-23" tabindex="-1"></a>  <span class="at">Expected_Events =</span> <span class="fu">round</span>(pwr_strat<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
-<span id="cb98-24"><a href="#cb98-24" tabindex="-1"></a>  <span class="at">Calendar_Time =</span> <span class="fu">round</span>(pwr_strat<span class="sc">$</span>T, <span class="dv">1</span>)</span>
-<span id="cb98-25"><a href="#cb98-25" tabindex="-1"></a>)</span></code></pre></div>
-<pre><code>##   Analysis Target_Stratum1 Target_Stratum2 Target_Total
-## 1        1              20              10           30
-## 2        2              40              20           60
-##   Expected_Events Calendar_Time
-## 1              30          10.5
-## 2              60          17.1</code></pre>
-<div class="sourceCode" id="cb100"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb100-1"><a href="#cb100-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:&quot;</span>, <span class="fu">round</span>(pwr_strat<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
-<pre><code>## Power: 27.8 %</code></pre>
-<p>The matrix format is also used in the biomarker example below, where
-<code>lambdaC</code> and <code>gamma</code> vary by stratum but
-<code>plannedCalendarTime</code> drives the timing.</p>
+6 months and stratum 2 has 12 months. We require at least 20 and 10
+events by stratum at the interim, and 40 and 20 events by stratum at the
+final analysis:</p>
+<div class="sourceCode" id="cb114"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb114-1"><a href="#cb114-1" tabindex="-1"></a><span class="co"># Per-stratum event targets: rows = analyses, columns = strata</span></span>
+<span id="cb114-2"><a href="#cb114-2" tabindex="-1"></a>event_matrix <span class="ot">&lt;-</span> <span class="fu">matrix</span>(</span>
+<span id="cb114-3"><a href="#cb114-3" tabindex="-1"></a>  <span class="fu">c</span>(<span class="dv">20</span>, <span class="dv">10</span>,   <span class="co"># interim: 20 from stratum 1, 10 from stratum 2</span></span>
+<span id="cb114-4"><a href="#cb114-4" tabindex="-1"></a>    <span class="dv">40</span>, <span class="dv">20</span>),  <span class="co"># final:   40 from stratum 1, 20 from stratum 2</span></span>
+<span id="cb114-5"><a href="#cb114-5" tabindex="-1"></a>  <span class="at">nrow =</span> <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span></span>
+<span id="cb114-6"><a href="#cb114-6" tabindex="-1"></a>)</span>
+<span id="cb114-7"><a href="#cb114-7" tabindex="-1"></a></span>
+<span id="cb114-8"><a href="#cb114-8" tabindex="-1"></a>pwr_strat <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb114-9"><a href="#cb114-9" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">2</span>, <span class="at">test.type =</span> <span class="dv">1</span>, <span class="at">alpha =</span> <span class="fl">0.025</span>, <span class="at">sided =</span> <span class="dv">1</span>,</span>
+<span id="cb114-10"><a href="#cb114-10" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">matrix</span>(<span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="fu">c</span>(<span class="dv">6</span>, <span class="dv">12</span>), <span class="at">ncol =</span> <span class="dv">2</span>),</span>
+<span id="cb114-11"><a href="#cb114-11" tabindex="-1"></a>  <span class="at">hr =</span> <span class="fl">0.7</span>, <span class="at">eta =</span> <span class="fl">0.01</span>,</span>
+<span id="cb114-12"><a href="#cb114-12" tabindex="-1"></a>  <span class="at">gamma =</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">5</span>, <span class="dv">5</span>), <span class="at">ncol =</span> <span class="dv">2</span>), <span class="at">R =</span> <span class="dv">12</span>, <span class="at">ratio =</span> <span class="dv">1</span>,</span>
+<span id="cb114-13"><a href="#cb114-13" tabindex="-1"></a>  <span class="at">targetEventsPerStratum =</span> event_matrix</span>
+<span id="cb114-14"><a href="#cb114-14" tabindex="-1"></a>)</span>
+<span id="cb114-15"><a href="#cb114-15" tabindex="-1"></a></span>
+<span id="cb114-16"><a href="#cb114-16" tabindex="-1"></a><span class="co"># Every stratum requirement is met; one can be exceeded while another catches up.</span></span>
+<span id="cb114-17"><a href="#cb114-17" tabindex="-1"></a>actual_events_by_stratum <span class="ot">&lt;-</span> pwr_strat<span class="sc">$</span>eDC <span class="sc">+</span> pwr_strat<span class="sc">$</span>eDE</span>
+<span id="cb114-18"><a href="#cb114-18" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb114-19"><a href="#cb114-19" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>,</span>
+<span id="cb114-20"><a href="#cb114-20" tabindex="-1"></a>  <span class="at">Target_Stratum1 =</span> event_matrix[, <span class="dv">1</span>],</span>
+<span id="cb114-21"><a href="#cb114-21" tabindex="-1"></a>  <span class="at">Expected_Stratum1 =</span> <span class="fu">round</span>(actual_events_by_stratum[, <span class="dv">1</span>], <span class="dv">1</span>),</span>
+<span id="cb114-22"><a href="#cb114-22" tabindex="-1"></a>  <span class="at">Target_Stratum2 =</span> event_matrix[, <span class="dv">2</span>],</span>
+<span id="cb114-23"><a href="#cb114-23" tabindex="-1"></a>  <span class="at">Expected_Stratum2 =</span> <span class="fu">round</span>(actual_events_by_stratum[, <span class="dv">2</span>], <span class="dv">1</span>),</span>
+<span id="cb114-24"><a href="#cb114-24" tabindex="-1"></a>  <span class="at">Expected_Total =</span> <span class="fu">round</span>(pwr_strat<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
+<span id="cb114-25"><a href="#cb114-25" tabindex="-1"></a>  <span class="at">Calendar_Time =</span> <span class="fu">round</span>(pwr_strat<span class="sc">$</span>T, <span class="dv">1</span>)</span>
+<span id="cb114-26"><a href="#cb114-26" tabindex="-1"></a>)</span></code></pre></div>
+<pre><code>##   Analysis Target_Stratum1 Expected_Stratum1
+## 1        1              20                20
+## 2        2              40                40
+##   Target_Stratum2 Expected_Stratum2 Expected_Total
+## 1              10              11.7           31.7
+## 2              20              26.3           66.3
+##   Calendar_Time
+## 1          10.8
+## 2          19.1</code></pre>
+<div class="sourceCode" id="cb116"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb116-1"><a href="#cb116-1" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Power:&quot;</span>, <span class="fu">round</span>(pwr_strat<span class="sc">$</span>power <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<pre><code>## Power: 30.3 %</code></pre>
+<p>The biomarker example below also uses matrix-valued
+<code>lambdaC</code> and <code>gamma</code> to represent strata, but its
+timing is driven by <code>plannedCalendarTime</code> rather than
+per-stratum targets.</p>
 </div>
-<div id="example-biomarker-subgroup-to-stratified-design" class="section level2">
-<h2>Example: biomarker subgroup to stratified design</h2>
+<div id="biomarker-subgroup-to-stratified-design" class="section level3">
+<h3>Biomarker subgroup to stratified design</h3>
 <p>A common scenario is designing a trial for a biomarker-defined
 subgroup, then assessing what power the same enrollment provides for the
 overall (stratified) population under a more conservative treatment
@@ -1253,27 +1819,27 @@ effect. Note that the <code>gsDesign2</code> package could be used to
 design with different hazard ratios in the biomarker-positive and
 biomarker-negative populations simultaneously; here we illustrate the
 simpler approach using <code>gsSurvPower()</code>.</p>
-<div id="step-1-design-for-the-biomarker-positive-subgroup" class="section level3">
-<h3>Step 1: Design for the biomarker-positive subgroup</h3>
+<div id="step-1-design-for-the-biomarker-positive-subgroup" class="section level4">
+<h4>Step 1: Design for the biomarker-positive subgroup</h4>
 <p>Suppose 60% of the population is biomarker-positive (prevalence =
 0.6), the control median survival in this subgroup is 12 months, the
 hazard ratio is 0.65, and we target 90% power at one-sided <span class="math inline">\(\alpha = 0.0125\)</span> (e.g., from a graphical
 multiplicity allocation):</p>
-<div class="sourceCode" id="cb102"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb102-1"><a href="#cb102-1" tabindex="-1"></a>prevalence <span class="ot">&lt;-</span> <span class="fl">0.6</span></span>
-<span id="cb102-2"><a href="#cb102-2" tabindex="-1"></a>median_bm_pos <span class="ot">&lt;-</span> <span class="dv">12</span>    <span class="co"># control median in biomarker+ (months)</span></span>
-<span id="cb102-3"><a href="#cb102-3" tabindex="-1"></a>median_bm_neg <span class="ot">&lt;-</span> <span class="dv">10</span>    <span class="co"># control median in biomarker- (shorter prognosis)</span></span>
-<span id="cb102-4"><a href="#cb102-4" tabindex="-1"></a></span>
-<span id="cb102-5"><a href="#cb102-5" tabindex="-1"></a>bm_design <span class="ot">&lt;-</span> <span class="fu">gsSurvCalendar</span>(</span>
-<span id="cb102-6"><a href="#cb102-6" tabindex="-1"></a>  <span class="at">test.type =</span> <span class="dv">4</span>, <span class="at">alpha =</span> <span class="fl">0.0125</span>, <span class="at">beta =</span> <span class="fl">0.1</span>,</span>
-<span id="cb102-7"><a href="#cb102-7" tabindex="-1"></a>  <span class="at">sfu =</span> sfHSD, <span class="at">sfupar =</span> <span class="sc">-</span><span class="dv">4</span>, <span class="at">sfl =</span> sfHSD, <span class="at">sflpar =</span> <span class="sc">-</span><span class="dv">2</span>,</span>
-<span id="cb102-8"><a href="#cb102-8" tabindex="-1"></a>  <span class="at">calendarTime =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">24</span>, <span class="dv">36</span>),</span>
-<span id="cb102-9"><a href="#cb102-9" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> median_bm_pos, <span class="at">hr =</span> <span class="fl">0.65</span>, <span class="at">eta =</span> <span class="fl">0.01</span>,</span>
-<span id="cb102-10"><a href="#cb102-10" tabindex="-1"></a>  <span class="at">gamma =</span> <span class="dv">10</span>, <span class="at">R =</span> <span class="dv">18</span>, <span class="at">minfup =</span> <span class="dv">18</span>, <span class="at">ratio =</span> <span class="dv">1</span></span>
-<span id="cb102-11"><a href="#cb102-11" tabindex="-1"></a>)</span>
-<span id="cb102-12"><a href="#cb102-12" tabindex="-1"></a></span>
-<span id="cb102-13"><a href="#cb102-13" tabindex="-1"></a><span class="fu">summary</span>(bm_design)</span></code></pre></div>
+<div class="sourceCode" id="cb118"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb118-1"><a href="#cb118-1" tabindex="-1"></a>prevalence <span class="ot">&lt;-</span> <span class="fl">0.6</span></span>
+<span id="cb118-2"><a href="#cb118-2" tabindex="-1"></a>median_bm_pos <span class="ot">&lt;-</span> <span class="dv">12</span>    <span class="co"># control median in biomarker+ (months)</span></span>
+<span id="cb118-3"><a href="#cb118-3" tabindex="-1"></a>median_bm_neg <span class="ot">&lt;-</span> <span class="dv">10</span>    <span class="co"># control median in biomarker- (shorter prognosis)</span></span>
+<span id="cb118-4"><a href="#cb118-4" tabindex="-1"></a></span>
+<span id="cb118-5"><a href="#cb118-5" tabindex="-1"></a>bm_design <span class="ot">&lt;-</span> <span class="fu">gsSurvCalendar</span>(</span>
+<span id="cb118-6"><a href="#cb118-6" tabindex="-1"></a>  <span class="at">test.type =</span> <span class="dv">4</span>, <span class="at">alpha =</span> <span class="fl">0.0125</span>, <span class="at">beta =</span> <span class="fl">0.1</span>,</span>
+<span id="cb118-7"><a href="#cb118-7" tabindex="-1"></a>  <span class="at">sfu =</span> sfHSD, <span class="at">sfupar =</span> <span class="sc">-</span><span class="dv">4</span>, <span class="at">sfl =</span> sfHSD, <span class="at">sflpar =</span> <span class="sc">-</span><span class="dv">2</span>,</span>
+<span id="cb118-8"><a href="#cb118-8" tabindex="-1"></a>  <span class="at">calendarTime =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">24</span>, <span class="dv">36</span>),</span>
+<span id="cb118-9"><a href="#cb118-9" tabindex="-1"></a>  <span class="at">lambdaC =</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> median_bm_pos, <span class="at">hr =</span> <span class="fl">0.65</span>, <span class="at">eta =</span> <span class="fl">0.01</span>,</span>
+<span id="cb118-10"><a href="#cb118-10" tabindex="-1"></a>  <span class="at">gamma =</span> <span class="dv">10</span>, <span class="at">R =</span> <span class="dv">18</span>, <span class="at">minfup =</span> <span class="dv">18</span>, <span class="at">ratio =</span> <span class="dv">1</span></span>
+<span id="cb118-11"><a href="#cb118-11" tabindex="-1"></a>)</span>
+<span id="cb118-12"><a href="#cb118-12" tabindex="-1"></a></span>
+<span id="cb118-13"><a href="#cb118-13" tabindex="-1"></a><span class="fu">summary</span>(bm_design)</span></code></pre></div>
 <pre><code>## [1] &quot;Asymmetric two-sided group sequential design with non-binding futility bound, 3 analyses, time-to-event outcome with sample size 450 and 286 events required, 90 percent power, 1.25 percent (1-sided) Type I error to detect a hazard ratio of 0.65. Enrollment and total study durations are assumed to be 18 and 36 months, respectively. Efficacy bounds derived using a Hwang-Shih-DeCani spending function with gamma = -4. Futility bounds derived using a Hwang-Shih-DeCani spending function with gamma = -2.&quot;</code></pre>
-<div class="sourceCode" id="cb104"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb104-1"><a href="#cb104-1" tabindex="-1"></a><span class="fu">gsBoundSummary</span>(bm_design)</span></code></pre></div>
+<div class="sourceCode" id="cb120"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb120-1"><a href="#cb120-1" tabindex="-1"></a><span class="fu">gsBoundSummary</span>(bm_design)</span></code></pre></div>
 <pre><code>## Method: LachinFoulkes 
 ##     Analysis               Value Efficacy Futility
 ##    IA 1: 24%                   Z   3.3706  -0.5564
@@ -1292,8 +1858,8 @@ multiplicity allocation):</p>
 ##    Month: 36    P(Cross) if HR=1   0.0115   0.9885
 ##              P(Cross) if HR=0.65   0.9000   0.1000</code></pre>
 </div>
-<div id="step-2-power-for-the-overall-stratified-population" class="section level3">
-<h3>Step 2: Power for the overall (stratified) population</h3>
+<div id="step-2-power-for-the-overall-stratified-population" class="section level4">
+<h4>Step 2: Power for the overall (stratified) population</h4>
 <p>Now consider enrolling the entire population using the same
 enrollment duration and analysis calendar times. The biomarker-positive
 enrollment rate comes from the subgroup design. The biomarker-negative
@@ -1307,29 +1873,29 @@ per stratum), allowing different control hazard rates and enrollment
 rates in each biomarker subgroup. The overall hazard ratio assumed is
 0.75 (attenuated because the biomarker-negative subgroup has a weaker
 treatment effect).</p>
-<div class="sourceCode" id="cb106"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb106-1"><a href="#cb106-1" tabindex="-1"></a><span class="co"># Control hazard rates by stratum</span></span>
-<span id="cb106-2"><a href="#cb106-2" tabindex="-1"></a>lambdaC_pos <span class="ot">&lt;-</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> median_bm_pos</span>
-<span id="cb106-3"><a href="#cb106-3" tabindex="-1"></a>lambdaC_neg <span class="ot">&lt;-</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> median_bm_neg</span>
-<span id="cb106-4"><a href="#cb106-4" tabindex="-1"></a></span>
-<span id="cb106-5"><a href="#cb106-5" tabindex="-1"></a><span class="co"># Enrollment rates by stratum (proportionate to prevalence)</span></span>
-<span id="cb106-6"><a href="#cb106-6" tabindex="-1"></a>gamma_pos <span class="ot">&lt;-</span> bm_design<span class="sc">$</span>gamma</span>
-<span id="cb106-7"><a href="#cb106-7" tabindex="-1"></a>gamma_neg <span class="ot">&lt;-</span> bm_design<span class="sc">$</span>gamma <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> prevalence) <span class="sc">/</span> prevalence</span>
-<span id="cb106-8"><a href="#cb106-8" tabindex="-1"></a></span>
-<span id="cb106-9"><a href="#cb106-9" tabindex="-1"></a><span class="co"># Stratified inputs: matrix with columns = strata</span></span>
-<span id="cb106-10"><a href="#cb106-10" tabindex="-1"></a>lambdaC_strat <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(lambdaC_pos, lambdaC_neg), <span class="at">ncol =</span> <span class="dv">2</span>)</span>
-<span id="cb106-11"><a href="#cb106-11" tabindex="-1"></a>gamma_strat <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(gamma_pos, gamma_neg), <span class="at">ncol =</span> <span class="dv">2</span>)</span>
-<span id="cb106-12"><a href="#cb106-12" tabindex="-1"></a></span>
-<span id="cb106-13"><a href="#cb106-13" tabindex="-1"></a>pwr_overall <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
-<span id="cb106-14"><a href="#cb106-14" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>, <span class="at">test.type =</span> <span class="dv">4</span>, <span class="at">alpha =</span> <span class="fl">0.0125</span>, <span class="at">sided =</span> <span class="dv">1</span>,</span>
-<span id="cb106-15"><a href="#cb106-15" tabindex="-1"></a>  <span class="at">sfu =</span> sfHSD, <span class="at">sfupar =</span> <span class="sc">-</span><span class="dv">4</span>, <span class="at">sfl =</span> sfHSD, <span class="at">sflpar =</span> <span class="sc">-</span><span class="dv">2</span>,</span>
-<span id="cb106-16"><a href="#cb106-16" tabindex="-1"></a>  <span class="at">lambdaC =</span> lambdaC_strat, <span class="at">hr =</span> <span class="fl">0.75</span>, <span class="at">eta =</span> <span class="fl">0.01</span>,</span>
-<span id="cb106-17"><a href="#cb106-17" tabindex="-1"></a>  <span class="at">gamma =</span> gamma_strat, <span class="at">R =</span> <span class="dv">18</span>, <span class="at">ratio =</span> <span class="dv">1</span>,</span>
-<span id="cb106-18"><a href="#cb106-18" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">24</span>, <span class="dv">36</span>)</span>
-<span id="cb106-19"><a href="#cb106-19" tabindex="-1"></a>)</span>
-<span id="cb106-20"><a href="#cb106-20" tabindex="-1"></a></span>
-<span id="cb106-21"><a href="#cb106-21" tabindex="-1"></a><span class="fu">summary</span>(pwr_overall)</span></code></pre></div>
+<div class="sourceCode" id="cb122"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb122-1"><a href="#cb122-1" tabindex="-1"></a><span class="co"># Control hazard rates by stratum</span></span>
+<span id="cb122-2"><a href="#cb122-2" tabindex="-1"></a>lambdaC_pos <span class="ot">&lt;-</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> median_bm_pos</span>
+<span id="cb122-3"><a href="#cb122-3" tabindex="-1"></a>lambdaC_neg <span class="ot">&lt;-</span> <span class="fu">log</span>(<span class="dv">2</span>) <span class="sc">/</span> median_bm_neg</span>
+<span id="cb122-4"><a href="#cb122-4" tabindex="-1"></a></span>
+<span id="cb122-5"><a href="#cb122-5" tabindex="-1"></a><span class="co"># Enrollment rates by stratum (proportionate to prevalence)</span></span>
+<span id="cb122-6"><a href="#cb122-6" tabindex="-1"></a>gamma_pos <span class="ot">&lt;-</span> bm_design<span class="sc">$</span>gamma</span>
+<span id="cb122-7"><a href="#cb122-7" tabindex="-1"></a>gamma_neg <span class="ot">&lt;-</span> bm_design<span class="sc">$</span>gamma <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> prevalence) <span class="sc">/</span> prevalence</span>
+<span id="cb122-8"><a href="#cb122-8" tabindex="-1"></a></span>
+<span id="cb122-9"><a href="#cb122-9" tabindex="-1"></a><span class="co"># Stratified inputs: matrix with columns = strata</span></span>
+<span id="cb122-10"><a href="#cb122-10" tabindex="-1"></a>lambdaC_strat <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(lambdaC_pos, lambdaC_neg), <span class="at">ncol =</span> <span class="dv">2</span>)</span>
+<span id="cb122-11"><a href="#cb122-11" tabindex="-1"></a>gamma_strat <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(gamma_pos, gamma_neg), <span class="at">ncol =</span> <span class="dv">2</span>)</span>
+<span id="cb122-12"><a href="#cb122-12" tabindex="-1"></a></span>
+<span id="cb122-13"><a href="#cb122-13" tabindex="-1"></a>pwr_overall <span class="ot">&lt;-</span> <span class="fu">gsSurvPower</span>(</span>
+<span id="cb122-14"><a href="#cb122-14" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>, <span class="at">test.type =</span> <span class="dv">4</span>, <span class="at">alpha =</span> <span class="fl">0.0125</span>, <span class="at">sided =</span> <span class="dv">1</span>,</span>
+<span id="cb122-15"><a href="#cb122-15" tabindex="-1"></a>  <span class="at">sfu =</span> sfHSD, <span class="at">sfupar =</span> <span class="sc">-</span><span class="dv">4</span>, <span class="at">sfl =</span> sfHSD, <span class="at">sflpar =</span> <span class="sc">-</span><span class="dv">2</span>,</span>
+<span id="cb122-16"><a href="#cb122-16" tabindex="-1"></a>  <span class="at">lambdaC =</span> lambdaC_strat, <span class="at">hr =</span> <span class="fl">0.75</span>, <span class="at">eta =</span> <span class="fl">0.01</span>,</span>
+<span id="cb122-17"><a href="#cb122-17" tabindex="-1"></a>  <span class="at">gamma =</span> gamma_strat, <span class="at">R =</span> <span class="dv">18</span>, <span class="at">ratio =</span> <span class="dv">1</span>,</span>
+<span id="cb122-18"><a href="#cb122-18" tabindex="-1"></a>  <span class="at">plannedCalendarTime =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">24</span>, <span class="dv">36</span>)</span>
+<span id="cb122-19"><a href="#cb122-19" tabindex="-1"></a>)</span>
+<span id="cb122-20"><a href="#cb122-20" tabindex="-1"></a></span>
+<span id="cb122-21"><a href="#cb122-21" tabindex="-1"></a><span class="fu">summary</span>(pwr_overall)</span></code></pre></div>
 <pre><code>## [1] &quot;Asymmetric two-sided group sequential design with non-binding futility bound, 3 analyses, time-to-event outcome with sample size 748 and 511 events required, 81.6536623365654 percent power, 1.25 percent (1-sided) Type I error to detect a hazard ratio of 0.75. Enrollment and total study durations are assumed to be 18 and 36 months, respectively. Efficacy bounds derived using a Hwang-Shih-DeCani spending function with gamma = -4. Futility bounds derived using a Hwang-Shih-DeCani spending function with gamma = -2.&quot;</code></pre>
-<div class="sourceCode" id="cb108"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb108-1"><a href="#cb108-1" tabindex="-1"></a><span class="fu">gsBoundSummary</span>(pwr_overall)</span></code></pre></div>
+<div class="sourceCode" id="cb124"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb124-1"><a href="#cb124-1" tabindex="-1"></a><span class="fu">gsBoundSummary</span>(pwr_overall)</span></code></pre></div>
 <pre><code>## Method: LachinFoulkes 
 ##     Analysis               Value Efficacy Futility
 ##    IA 1: 25%                   Z   3.3527  -0.4978
@@ -1351,6 +1917,7 @@ treatment effect).</p>
 than just the 60% biomarker-positive subgroup) and has a higher event
 rate in the biomarker-negative stratum (shorter control median), but
 assumes a weaker overall treatment effect (HR = 0.75 vs. 0.65).</p>
+</div>
 </div>
 </div>
 

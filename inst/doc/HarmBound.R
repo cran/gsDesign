@@ -58,8 +58,12 @@ probs <- data.frame(
   Analysis = rep(1:x8$k, 2),
   Month = rep(x8$T, 2),
   `P(Efficacy)` = c(cumsum(x8$upper$prob[, 1]), cumsum(x8$upper$prob[, 2])),
-  `P(Futility)` = c(cumsum(x8$lower$prob[, 1]), cumsum(x8$lower$prob[, 2])),
+  `P(Futility only)` = c(cumsum(x8$lower$prob[, 1]), cumsum(x8$lower$prob[, 2])),
   `P(Harm)` = c(cumsum(x8$harm$prob[, 1]), cumsum(x8$harm$prob[, 2])),
+  `P(Futility or Harm)` = c(
+    cumsum(x8$lower$prob[, 1] + x8$harm$prob[, 1]),
+    cumsum(x8$lower$prob[, 2] + x8$harm$prob[, 2])
+  ),
   check.names = FALSE
 )
 kable(probs, digits = 4, caption = "Cumulative boundary crossing probabilities")
