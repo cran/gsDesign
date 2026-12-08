@@ -7,6 +7,16 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r cran-check, include = FALSE}
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+```
+
 ```{r, include=FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
@@ -48,7 +58,7 @@ execution.
 | --- | --- | --- |
 | What event-driven design achieves target power? | `gsSurv()` | Solves the required sample size, enrollment, or follow-up component |
 | What design achieves target power at specified calendar looks? | `gsSurvCalendar()` | Fixes calendar analysis times and solves the powered design |
-| What power does a specified plan achieve under a scenario? | `gsSurvPower()` | Keeps supplied enrollment, failure, treatment-effect, and timing assumptions fixed |
+| What power does a specified plan achieve under a scenario? | `gsSurvPower()` | Keeps supplied enrollment, failure, treatment effect, and timing assumptions fixed |
 | How variable are analysis dates and operating characteristics in execution? | Simulation, such as [**simtrial**](https://merck.github.io/simtrial/) | Generates trial realizations under stochastic enrollment, failure, dropout, and timing |
 
 `gsSurvPower()` is the bridge between initial design and simulation. It is
@@ -177,7 +187,7 @@ c(
 When this solve is infeasible, revise the fixed enrollment plan, target power,
 or event assumptions rather than interpreting the error as a numerical failure.
 
-## Calendar-time analyses
+## Calendar time analyses
 
 Use `gsSurvCalendar()` when interim analyses are specified as months from the
 start of enrollment. The final calendar time and `minfup` imply the enrollment

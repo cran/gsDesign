@@ -1,3 +1,12 @@
+## ----cran-check, include = FALSE------------------------
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+
 ## ----include=FALSE--------------------------------------
 knitr::opts_chunk$set(
   collapse = TRUE,
@@ -14,7 +23,7 @@ knitr::opts_chunk$set(
 library(gsDesign)
 library(ggplot2)
 library(tidyr)
-library(gt)
+library(lt)
 library(dplyr)
 
 ## -------------------------------------------------------
@@ -28,8 +37,8 @@ tibble(scale, "Sample size" = c(
   nBinomial(p1 = 0.2, p2 = 0.1, ratio = 0.5, alpha = 0.025, beta = 0.15, scale = scale[2]) |> ceiling(),
   nBinomial(p1 = 0.2, p2 = 0.1, ratio = 0.5, alpha = 0.025, beta = 0.15, scale = scale[3]) |> ceiling()
 )) |>
-  gt() |>
-  tab_header("Sample size by scale for a superiority design",
+  lt() |>
+  lt_header("Sample size by scale for a superiority design",
     subtitle = "alpha = 0.025, beta = 0.15, pE = 0.2, pC = 0.1"
   )
 
@@ -63,11 +72,11 @@ rbind(
     scale = c("Risk difference", "Risk-ratio", "Odds-ratio"),
     Effect = c(rd, rr, orr)
   ) |>
-  gt() |>
-  tab_header("Confidence intervals for a binomial effect size",
+  lt() |>
+  lt_header("Confidence intervals for a binomial effect size",
     subtitle = "x1 = 20, n1 = 30, x2 = 10, n2 = 30"
   ) |>
-  fmt_number(columns = c(lower, upper, Effect), n_sigfig = 3)
+  lt_format(columns = c("lower", "upper", "Effect"), sig_digits = 3)
 
 ## -------------------------------------------------------
 ciBinomial(x1 = 10, n1 = 30, x2 = 20, n2 = 30)
@@ -84,19 +93,19 @@ tibble(
     ceiling(nBinomial(p1 = 0.2, p2 = 0.1, alpha = 0.025, beta = 0.15, ratio = 0.5, delta0 = 0.02))
   )
 ) |>
-  gt() |>
-  tab_header("Sample size for binomial two arm trial design",
+  lt() |>
+  lt_header("Sample size for binomial two arm trial design",
     subtitle = "alpha = 0.025, beta = 0.15"
   ) |>
-  fmt_number(columns = c(`p1 (pE)`, `p2 (pC)`), decimals = 2) |>
-  cols_label(
+  lt_format(columns = c("p1 (pE)", "p2 (pC)"), decimals = 2) |>
+  lt_label(
     Design = "Design",
     `p1 (pE)` = "Experimental group rate",
     `p2 (pC)` = "Control group rate",
     delta0 = "Null hypothesis value of rate difference (delta0)",
     `Sample size` = "Sample size"
   ) |>
-  tab_footnote("Randomization ratio is 2:1 (Experimental:Control) with assumed control failure rate p1 = 0.2 and experimental rate 0.1.")
+  lt_note("Randomization ratio is 2:1 (Experimental:Control) with assumed control failure rate p1 = 0.2 and experimental rate 0.1.")
 
 ## -------------------------------------------------------
 testBinomial(x1 = 18, n1 = 30, x2 = 10, n2 = 30, delta0 = 0) # superiority
@@ -114,12 +123,12 @@ mean(z > qnorm(0.975)) # Type I error rate
 ## -------------------------------------------------------
 zcut <- quantile(z, 0.975)
 tibble("Z cutoff" = zcut, "p cutoff" = pnorm(zcut, lower.tail = FALSE)) |>
-  gt() |>
-  fmt_number(columns = c("Z cutoff", "p cutoff"), n_sigfig = 3) |>
-  tab_header("Exact cutoff for Type I error rate",
+  lt() |>
+  lt_format(columns = c("Z cutoff", "p cutoff"), sig_digits = 3) |>
+  lt_header("Exact cutoff for Type I error rate",
     subtitle = "Based on 1 million simulations"
   ) |>
-  tab_footnote("The Z cutoff is the quantile of the simulated Z-values at 0.975 using p1 = p2 = 0.15.")
+  lt_note("The Z cutoff is the quantile of the simulated Z-values at 0.975 using p1 = p2 = 0.15.")
 
 ## -------------------------------------------------------
 z <- simBinomial(p1 = 0.2, p2 = 0.1, n1 = 30, n2 = 30, nsim = 1000000)
@@ -136,14 +145,14 @@ ptab <- tibble(
   )
 )
 ptab |>
-  gt() |>
-  tab_header("Simulation power for sample size based on risk-difference and odds-ratio",
+  lt() |>
+  lt_header("Simulation power for sample size based on risk-difference and odds-ratio",
     subtitle = "pE = 0.2, pC = 0.1, alpha = 0.025, beta = 0.15"
   ) |>
-  fmt_number(columns = c(n, Power), n_sigfig = 3) |>
-  cols_label(Scale = "Scale", n = "Sample size", Power = "Power") |>
-  tab_footnote("Power based on 100,000 simulated trials and nominal alpha = 0.025 test; 2 x simulation error = 0.002") |>
-  tab_footnote("Power based on Z-test for risk-difference with no continuity correction.", location = cells_column_labels("Power"))
+  lt_format(columns = c("n", "Power"), sig_digits = 3) |>
+  lt_label(Scale = "Scale", n = "Sample size", Power = "Power") |>
+  lt_footnote("Power based on Z-test for risk-difference with no continuity correction.", where = "column", columns = "Power") |>
+  lt_note("Power based on 100,000 simulated trials and nominal alpha = 0.025 test; 2 x simulation error = 0.002")
 
 ## -------------------------------------------------------
 binomialPowerTable(
@@ -151,9 +160,9 @@ binomialPowerTable(
   ratio = 1, alpha = 0.025, simulation = TRUE, nsim = 1e6, adj = 0
 ) |>
   rename("Type I error" = "Power") |>
-  gt() |>
-  fmt_number(columns = "Type I error", n_sigfig = 3) |>
-  tab_header("Type I error is not controlled with nominal p = 0.025 cutoff")
+  lt() |>
+  lt_format(columns = "Type I error", sig_digits = 3) |>
+  lt_header("Type I error is not controlled with nominal p = 0.025 cutoff")
 
 ## -------------------------------------------------------
 binomialPowerTable(
@@ -161,9 +170,9 @@ binomialPowerTable(
   ratio = 1, alpha = 0.023, simulation = TRUE, nsim = 1e6, adj = 0
 ) |>
   rename("Type I error" = "Power") |>
-  gt() |>
-  fmt_number(columns = "Type I error", n_sigfig = 3) |>
-  tab_header("Type I error is controlled at 0.025 with nominal p = 0.023 cutoff")
+  lt() |>
+  lt_format(columns = "Type I error", sig_digits = 3) |>
+  lt_header("Type I error is controlled at 0.025 with nominal p = 0.023 cutoff")
 
 ## -------------------------------------------------------
 power_table_asymptotic <- binomialPowerTable(
@@ -217,11 +226,11 @@ power_table_simulation |>
     values_from = Power
   ) |>
   dplyr::rename(`Control group rate` = pC) |>
-  gt::gt() |>
-  gt::tab_spanner(
+  lt() |>
+  lt_spanner(
     label = "Treatment effect (delta)",
     columns = 2:7
   ) |>
-  gt::fmt_percent(decimals = 1) |>
-  gt::tab_header("Power by Control Group Rate and Treatment Effect")
+  lt_format(columns = 1:7, decimals = 1, percent = TRUE) |>
+  lt_header("Power by Control Group Rate and Treatment Effect")
 

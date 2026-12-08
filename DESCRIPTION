@@ -1,5 +1,5 @@
 Package: gsDesign
-Version: 3.11.0
+Version: 4.0.0
 Title: Group Sequential Design
 Authors@R: c(
     person("Keaven", "Anderson", email = "keaven_anderson@merck.com", role = c("aut", "cre")),
@@ -18,17 +18,19 @@ URL: https://keaven.github.io/gsDesign/,
 BugReports: https://github.com/keaven/gsDesign/issues
 Encoding: UTF-8
 Depends: R (>= 4.1.0)
-Imports: dplyr (>= 1.1.0), ggplot2 (>= 3.1.1), graphics, gt, methods,
-        r2rtf, rlang, stats, tibble, tidyr, tools, xtable
-Suggests: covr, data.table, gridExtra, kableExtra, knitr, mvtnorm,
-        rmarkdown, rpact, scales, testthat, utils, vdiffr
+Imports: dplyr (>= 1.1.0), ggplot2 (>= 3.1.1), graphics, lt (>= 0.4),
+        methods, r2rtf, rlang, stats, tibble, tidyr, tools, utils,
+        xtable
+Suggests: covr, data.table, gridExtra, gt, kableExtra, knitr, mvtnorm,
+        rmarkdown, rpact, scales, svglite, testthat, vdiffr
 VignetteBuilder: knitr
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.2
+Config/testthat/edition: 3
 NeedsCompilation: yes
-Packaged: 2026-08-28 22:20:16 UTC; Anderkea
+Packaged: 2026-12-08 15:47:17 UTC; xiaonan4
 Author: Keaven Anderson [aut, cre],
   Merck & Co., Inc., Rahway, NJ, USA and its affiliates [cph] (ROR:
     <https://ror.org/02891sr49>)
 Maintainer: Keaven Anderson <keaven_anderson@merck.com>
 Repository: CRAN
-Date/Publication: 2026-08-29 15:50:02 UTC
+Date/Publication: 2026-12-08 19:50:02 UTC

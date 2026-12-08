@@ -147,185 +147,32 @@ code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; }
 
 
 <style type="text/css">body {
-background-color: #fff;
-margin: 1em auto;
-max-width: 700px;
-overflow: visible;
-padding-left: 2em;
-padding-right: 2em;
 font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
 font-size: 14px;
 line-height: 1.35;
-}
-#TOC {
-clear: both;
-margin: 0 0 10px 10px;
-padding: 4px;
-width: 400px;
-border: 1px solid #CCCCCC;
-border-radius: 5px;
-background-color: #f6f6f6;
-font-size: 13px;
-line-height: 1.3;
-}
-#TOC .toctitle {
-font-weight: bold;
-font-size: 15px;
-margin-left: 5px;
-}
-#TOC ul {
-padding-left: 40px;
-margin-left: -1.5em;
-margin-top: 5px;
-margin-bottom: 5px;
-}
-#TOC ul ul {
-margin-left: -2em;
-}
-#TOC li {
-line-height: 16px;
-}
-table {
-margin: 1em auto;
-border-width: 1px;
-border-color: #DDDDDD;
-border-style: outset;
-border-collapse: collapse;
-}
-table th {
-border-width: 2px;
-padding: 5px;
-border-style: inset;
-}
-table td {
-border-width: 1px;
-border-style: inset;
-line-height: 18px;
-padding: 5px 5px;
-}
-table, table th, table td {
-border-left-style: none;
-border-right-style: none;
-}
-table thead, table tr.even {
-background-color: #f7f7f7;
-}
-p {
-margin: 0.5em 0;
-}
-blockquote {
-background-color: #f6f6f6;
-padding: 0.25em 0.75em;
-}
-hr {
-border-style: solid;
-border: none;
-border-top: 1px solid #777;
-margin: 28px 0;
-}
-dl {
-margin-left: 0;
-}
-dl dd {
-margin-bottom: 13px;
-margin-left: 13px;
-}
-dl dt {
-font-weight: bold;
-}
-ul {
-margin-top: 0;
-}
-ul li {
-list-style: circle outside;
-}
-ul ul {
-margin-bottom: 0;
+max-width: 700px;
+margin: 1.5em auto;
+padding: 0 1em;
 }
 pre, code {
 background-color: #f7f7f7;
 border-radius: 3px;
-color: #333;
-white-space: pre-wrap; 
+font-size: 90%;
 }
 pre {
-border-radius: 3px;
-margin: 5px 0px 10px 0px;
 padding: 10px;
+white-space: pre-wrap;
 }
-pre:not([class]) {
-background-color: #f7f7f7;
+.lt-table {
+min-width: 70%;
 }
-code {
-font-family: Consolas, Monaco, 'Courier New', monospace;
-font-size: 85%;
-}
-p > code, li > code {
-padding: 2px 0px;
-}
-div.figure {
-text-align: center;
-}
-img {
-background-color: #FFFFFF;
-padding: 2px;
-border: 1px solid #DDDDDD;
-border-radius: 3px;
-border: 1px solid #CCCCCC;
-margin: 0 5px;
-}
-h1 {
-margin-top: 0;
-font-size: 35px;
-line-height: 40px;
-}
-h2 {
-border-bottom: 4px solid #f7f7f7;
-padding-top: 10px;
-padding-bottom: 2px;
-font-size: 145%;
-}
-h3 {
-border-bottom: 2px solid #f7f7f7;
-padding-top: 10px;
-font-size: 120%;
-}
-h4 {
-border-bottom: 1px solid #f7f7f7;
-margin-left: 8px;
-font-size: 105%;
-}
-h5, h6 {
-border-bottom: 1px solid #ccc;
-font-size: 105%;
-}
-a {
-color: #0033dd;
-text-decoration: none;
-}
-a:hover {
-color: #6666ff; }
-a:visited {
-color: #800080; }
-a:visited:hover {
-color: #BB00BB; }
-a[href^="http:"] {
-text-decoration: underline; }
-a[href^="https:"] {
-text-decoration: underline; }
 
-code > span.kw { color: #555; font-weight: bold; } 
-code > span.dt { color: #902000; } 
-code > span.dv { color: #40a070; } 
-code > span.bn { color: #d14; } 
-code > span.fl { color: #d14; } 
-code > span.ch { color: #d14; } 
-code > span.st { color: #d14; } 
-code > span.co { color: #888888; font-style: italic; } 
-code > span.ot { color: #007020; } 
-code > span.al { color: #ff0000; font-weight: bold; } 
-code > span.fu { color: #900; font-weight: bold; } 
-code > span.er { color: #a61717; background-color: #e3d2d2; } 
+.lt-table tbody td,
+.lt-table tbody th {
+padding-top: 2px;
+padding-bottom: 2px;
+line-height: 1.15;
+}
 </style>
 
 
@@ -348,30 +195,30 @@ analyses</h1>
 <h2>Introduction</h2>
 <p>All examples use a common time-to-event design. Enrollment lasts 16
 months, with the relative enrollment rate increasing over the first 6
-months and then remaining constant. The trial lasts 36 months.
-Control-group survival is 50%, 40%, and 35% at 1, 2, and 3 years,
-respectively. We convert each interval’s change in log survival to a
-piecewise exponential failure rate. Dropout is exponential at an annual
-rate of 0.02, and the hazard ratio under the alternative is 0.7.
-Analyses occur after 40%, 70%, and 100% of planned events.</p>
+months and then remaining constant. The trial lasts 36 months. Control
+group survival is 50%, 40%, and 35% at 1, 2, and 3 years, respectively.
+We convert each interval’s change in log survival to a piecewise
+exponential failure rate. Dropout is exponential at an annual rate of
+0.02, and the hazard ratio under the alternative is 0.7. Analyses occur
+after 40%, 70%, and 100% of planned events.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a>survival_time <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">12</span>, <span class="dv">24</span>, <span class="dv">36</span>)</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>control_survival <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, .<span class="dv">50</span>, .<span class="dv">40</span>, .<span class="dv">35</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>control_survival <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">.50</span>, <span class="fl">.40</span>, <span class="fl">.35</span>)</span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>control_failure_rate <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fu">diff</span>(<span class="fu">log</span>(control_survival)) <span class="sc">/</span> <span class="fu">diff</span>(survival_time)</span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>enrollment_duration <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="dv">1</span>, <span class="dv">5</span>), <span class="dv">11</span>)</span>
 <span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>relative_enrollment_rate <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">6</span></span>
 <span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a></span>
 <span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>survival_args <span class="ot">&lt;-</span> <span class="fu">list</span>(</span>
 <span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>,</span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>  <span class="at">alpha =</span> .<span class="dv">025</span>,</span>
-<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="at">beta =</span> .<span class="dv">1</span>,</span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  <span class="at">hr =</span> .<span class="dv">7</span>,</span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">timing =</span> <span class="fu">c</span>(.<span class="dv">4</span>, .<span class="dv">7</span>),</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>  <span class="at">alpha =</span> <span class="fl">.025</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="at">beta =</span> <span class="fl">.1</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  <span class="at">hr =</span> <span class="fl">.7</span>,</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">timing =</span> <span class="fu">c</span>(<span class="fl">.4</span>, <span class="fl">.7</span>),</span>
 <span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  <span class="at">sfu =</span> sfLDOF,</span>
 <span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>  <span class="at">sfl =</span> sfHSD,</span>
 <span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>  <span class="at">sflpar =</span> <span class="dv">1</span>,</span>
 <span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>  <span class="at">lambdaC =</span> control_failure_rate,</span>
 <span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>  <span class="at">S =</span> <span class="fu">c</span>(<span class="dv">12</span>, <span class="dv">24</span>),</span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>  <span class="at">eta =</span> .<span class="dv">02</span> <span class="sc">/</span> <span class="dv">12</span>,</span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>  <span class="at">eta =</span> <span class="fl">.02</span> <span class="sc">/</span> <span class="dv">12</span>,</span>
 <span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>  <span class="at">gamma =</span> relative_enrollment_rate,</span>
 <span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>  <span class="at">R =</span> enrollment_duration,</span>
 <span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>  <span class="at">T =</span> <span class="dv">36</span>,</span>
@@ -385,10 +232,10 @@ these survival and enrollment assumptions from
 <code>survival_args</code>. The <code>gamma</code> input changes from 1
 to 6 over the first 6 months; its sixth value then applies through month
 16. Because total duration and minimum follow-up are fixed,
-<code>gsSurv()</code> scales this relative enrollment-rate pattern to
+<code>gsSurv()</code> scales this relative enrollment rate pattern to
 attain 90% power. Designs with different stopping rules can therefore
 show different fitted enrollment rates while retaining the same timing,
-survival, dropout, and enrollment-ramp assumptions.</p>
+survival, dropout, and enrollment ramp assumptions.</p>
 <p>The Lan–DeMets O’Brien–Fleming spending function,
 <code>sfLDOF</code>, sets a high bar for early efficacy stopping that is
 generally acceptable to regulators. The first interim is delayed until
@@ -498,525 +345,23 @@ power, planned events, and expected trial duration should be compared
 with less aggressive choices.</p>
 <p>The lower bound is active only at IA1. At IA2 and the final analysis,
 the futility bound shows as <code>NA</code>:</p>
-<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">gsBoundSummary</span>(x1, <span class="at">exclude =</span> <span class="cn">NULL</span>) <span class="sc">|&gt;</span> gt<span class="sc">::</span><span class="fu">gt</span>()</span></code></pre></div>
-<div id="gohjwktkyg" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#gohjwktkyg table {
-font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
--webkit-font-smoothing: antialiased;
--moz-osx-font-smoothing: grayscale;
-}
-#gohjwktkyg thead, #gohjwktkyg tbody, #gohjwktkyg tfoot, #gohjwktkyg tr, #gohjwktkyg td, #gohjwktkyg th {
-border-style: none;
-}
-#gohjwktkyg p {
-margin: 0;
-padding: 0;
-}
-#gohjwktkyg .gt_table {
-display: table;
-border-collapse: collapse;
-line-height: normal;
-margin-left: auto;
-margin-right: auto;
-color: #333333;
-font-size: 16px;
-font-weight: normal;
-font-style: normal;
-background-color: #FFFFFF;
-width: auto;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #A8A8A8;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #A8A8A8;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-}
-#gohjwktkyg .gt_caption {
-padding-top: 4px;
-padding-bottom: 4px;
-}
-#gohjwktkyg .gt_title {
-color: #333333;
-font-size: 125%;
-font-weight: initial;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-color: #FFFFFF;
-border-bottom-width: 0;
-}
-#gohjwktkyg .gt_subtitle {
-color: #333333;
-font-size: 85%;
-font-weight: initial;
-padding-top: 3px;
-padding-bottom: 5px;
-padding-left: 5px;
-padding-right: 5px;
-border-top-color: #FFFFFF;
-border-top-width: 0;
-}
-#gohjwktkyg .gt_heading {
-background-color: #FFFFFF;
-text-align: center;
-border-bottom-color: #FFFFFF;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-}
-#gohjwktkyg .gt_bottom_border {
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#gohjwktkyg .gt_col_headings {
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-}
-#gohjwktkyg .gt_col_heading {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: normal;
-text-transform: inherit;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: bottom;
-padding-top: 5px;
-padding-bottom: 6px;
-padding-left: 5px;
-padding-right: 5px;
-overflow-x: hidden;
-}
-#gohjwktkyg .gt_column_spanner_outer {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: normal;
-text-transform: inherit;
-padding-top: 0;
-padding-bottom: 0;
-padding-left: 4px;
-padding-right: 4px;
-}
-#gohjwktkyg .gt_column_spanner_outer:first-child {
-padding-left: 0;
-}
-#gohjwktkyg .gt_column_spanner_outer:last-child {
-padding-right: 0;
-}
-#gohjwktkyg .gt_column_spanner {
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-vertical-align: bottom;
-padding-top: 5px;
-padding-bottom: 5px;
-overflow-x: hidden;
-display: inline-block;
-width: 100%;
-}
-#gohjwktkyg .gt_spanner_row {
-border-bottom-style: hidden;
-}
-#gohjwktkyg .gt_group_heading {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: middle;
-text-align: left;
-}
-#gohjwktkyg .gt_empty_group_heading {
-padding: 0.5px;
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-vertical-align: middle;
-}
-#gohjwktkyg .gt_from_md > :first-child {
-margin-top: 0;
-}
-#gohjwktkyg .gt_from_md > :last-child {
-margin-bottom: 0;
-}
-#gohjwktkyg .gt_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-margin: 10px;
-border-top-style: solid;
-border-top-width: 1px;
-border-top-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: middle;
-overflow-x: hidden;
-}
-#gohjwktkyg .gt_stub {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-right-style: solid;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-padding-left: 5px;
-padding-right: 5px;
-}
-#gohjwktkyg .gt_stub_row_group {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-right-style: solid;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-padding-left: 5px;
-padding-right: 5px;
-vertical-align: top;
-}
-#gohjwktkyg .gt_row_group_first td {
-border-top-width: 2px;
-}
-#gohjwktkyg .gt_row_group_first th {
-border-top-width: 2px;
-}
-#gohjwktkyg .gt_summary_row {
-color: #333333;
-background-color: #FFFFFF;
-text-transform: inherit;
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#gohjwktkyg .gt_first_summary_row {
-border-top-style: solid;
-border-top-color: #D3D3D3;
-}
-#gohjwktkyg .gt_first_summary_row.thick {
-border-top-width: 2px;
-}
-#gohjwktkyg .gt_last_summary_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#gohjwktkyg .gt_grand_summary_row {
-color: #333333;
-background-color: #FFFFFF;
-text-transform: inherit;
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#gohjwktkyg .gt_first_grand_summary_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-top-style: double;
-border-top-width: 6px;
-border-top-color: #D3D3D3;
-}
-#gohjwktkyg .gt_last_grand_summary_row_top {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-style: double;
-border-bottom-width: 6px;
-border-bottom-color: #D3D3D3;
-}
-#gohjwktkyg .gt_striped {
-background-color: rgba(128, 128, 128, 0.05);
-}
-#gohjwktkyg .gt_table_body {
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#gohjwktkyg .gt_footnotes {
-color: #333333;
-background-color: #FFFFFF;
-border-bottom-style: none;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-}
-#gohjwktkyg .gt_footnote {
-margin: 0px;
-font-size: 90%;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#gohjwktkyg .gt_sourcenotes {
-color: #333333;
-background-color: #FFFFFF;
-border-bottom-style: none;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-}
-#gohjwktkyg .gt_sourcenote {
-font-size: 90%;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#gohjwktkyg .gt_left {
-text-align: left;
-}
-#gohjwktkyg .gt_center {
-text-align: center;
-}
-#gohjwktkyg .gt_right {
-text-align: right;
-font-variant-numeric: tabular-nums;
-}
-#gohjwktkyg .gt_font_normal {
-font-weight: normal;
-}
-#gohjwktkyg .gt_font_bold {
-font-weight: bold;
-}
-#gohjwktkyg .gt_font_italic {
-font-style: italic;
-}
-#gohjwktkyg .gt_super {
-font-size: 65%;
-}
-#gohjwktkyg .gt_footnote_marks {
-font-size: 75%;
-vertical-align: 0.4em;
-position: initial;
-}
-#gohjwktkyg .gt_asterisk {
-font-size: 100%;
-vertical-align: 0;
-}
-#gohjwktkyg .gt_indent_1 {
-text-indent: 5px;
-}
-#gohjwktkyg .gt_indent_2 {
-text-indent: 10px;
-}
-#gohjwktkyg .gt_indent_3 {
-text-indent: 15px;
-}
-#gohjwktkyg .gt_indent_4 {
-text-indent: 20px;
-}
-#gohjwktkyg .gt_indent_5 {
-text-indent: 25px;
-}
-#gohjwktkyg .katex-display {
-display: inline-flex !important;
-margin-bottom: 0.75em !important;
-}
-#gohjwktkyg div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
-height: 0px !important;
-}
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">gsBoundSummary</span>(x1, <span class="at">exclude =</span> <span class="cn">NULL</span>) <span class="sc">|&gt;</span> <span class="fu">lt</span>()</span></code></pre></div>
+<style>
+th,td{padding:5px}.lt-wrap{overflow-x:auto}.lt-table{--bg:4px solid transparent;--bd:1.5px solid #888;border-collapse:separate;caption-side:top;border-spacing:0;border-top:var(--bd);border-bottom:var(--bd);margin:1em auto;& caption{text-align:center;border-top:var(--bd);padding:.5em;& .lt-title{font-size:1.2em}& .lt-subtitle{font-size:.9em}}& th{font-weight:400}& tbody{& :not(:last-child) :is(td,th){border-bottom:1px solid #ddd}& .lt-row-group :is(td,th){border-bottom:1.5px solid #ddd}& .lt-row-group{text-align:left;&.lt-row-open{border-bottom-color:#0000}}}& thead th{border-bottom:1px solid #888;&:not(:first-child){border-left:var(--bg)}&:not(:last-child){border-right:var(--bg)}}& .lt-indent{padding-left:1em}& .lt-spanner-row{& .lt-spanner{text-align:center;border-bottom:1px solid #bbb}& .lt-spanner-empty{border-bottom:none}}& .lt-footer{font-size:.85em;& .lt-footnote:first-child td{border-top:1px solid #aaa}& .lt-source-note:first-child td{border-top:1px dashed #aaa}& .lt-source-note td{font-style:italic}}& .al-r{text-align:right}& .al-c{text-align:center}& .lt-fnref{color:#06c;&:before{content:" ["}&:after{content:"]"}}}.lt-raw [title]:after{content:" (" attr(title) ")";background:#ffffe0;font-size:.85em}
 </style>
-<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
-  <thead>
-    <tr class="gt_col_headings">
-      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Analysis">Analysis</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Value">Value</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Efficacy">Efficacy</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Futility">Futility</th>
-    </tr>
-  </thead>
-  <tbody class="gt_table_body">
-    <tr><td headers="Analysis" class="gt_row gt_left">IA 1: 40%</td>
-<td headers="Value" class="gt_row gt_left">Z</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.5659</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">N: 616</td>
-<td headers="Value" class="gt_row gt_left">p (1-sided)</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.2857</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Events: 151</td>
-<td headers="Value" class="gt_row gt_left">~HR at bound</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.9120</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Month: 15</td>
-<td headers="Value" class="gt_row gt_left">Spending</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0522</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">B-value</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.3579</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0778</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP H1</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.7144</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">PP</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.1851</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=1</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.7143</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=0.7</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0522</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">IA 2: 70%</td>
-<td headers="Value" class="gt_row gt_left">Z</td>
-<td headers="Efficacy" class="gt_row gt_right">2.4380</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">N: 690</td>
-<td headers="Value" class="gt_row gt_left">p (1-sided)</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0074</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Events: 265</td>
-<td headers="Value" class="gt_row gt_left">~HR at bound</td>
-<td headers="Efficacy" class="gt_row gt_right">0.7408</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Month: 20</td>
-<td headers="Value" class="gt_row gt_left">Spending</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0074</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">B-value</td>
-<td headers="Efficacy" class="gt_row gt_right">2.0398</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9524</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP H1</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9756</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">PP</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9181</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=1</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0073</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=0.7</td>
-<td headers="Efficacy" class="gt_row gt_right">0.6738</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Final</td>
-<td headers="Value" class="gt_row gt_left">Z</td>
-<td headers="Efficacy" class="gt_row gt_right">1.9999</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">N: 690</td>
-<td headers="Value" class="gt_row gt_left">p (1-sided)</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0228</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Events: 378</td>
-<td headers="Value" class="gt_row gt_left">~HR at bound</td>
-<td headers="Efficacy" class="gt_row gt_right">0.8139</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Month: 36</td>
-<td headers="Value" class="gt_row gt_left">Spending</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0176</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">B-value</td>
-<td headers="Efficacy" class="gt_row gt_right">1.9999</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=1</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0222</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=0.7</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9000</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-  </tbody>
-  
-</table>
-</div>
+<script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
+{
+  "data": {
+    "Analysis": ["IA 1: 40%", "N: 616", "Events: 151", "Month: 15", "", "", "", "", "", "", "IA 2: 70%", "N: 690", "Events: 265", "Month: 20", "", "", "", "", "", "", "Final", "N: 690", "Events: 378", "Month: 36", "", "", ""],
+    "Value": ["Z", "p (1-sided)", "~HR at bound", "Spending", "B-value", "CP", "CP H1", "PP", "P(Cross) if HR=1", "P(Cross) if HR=0.7", "Z", "p (1-sided)", "~HR at bound", "Spending", "B-value", "CP", "CP H1", "PP", "P(Cross) if HR=1", "P(Cross) if HR=0.7", "Z", "p (1-sided)", "~HR at bound", "Spending", "B-value", "P(Cross) if HR=1", "P(Cross) if HR=0.7"],
+    "Efficacy": [null, null, null, null, null, null, null, null, null, null, 2.438, 0.0074, 0.7408, 0.0074, 2.0398, 0.9524, 0.9756, 0.9181, 0.0073, 0.6738, 1.9999, 0.0228, 0.8139, 0.0176, 1.9999, 0.0222, 0.9],
+    "Futility": [0.5659, 0.2857, 0.912, 0.0522, 0.3579, 0.0778, 0.7144, 0.1851, 0.7143, 0.0522, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+  }
+}
+})</script>
+<script>
+(t=>{"use strict";if(t.LT?.buildHtml)return;const o=(t,o)=>t.querySelector(o),n=t.LT?.cells||{},e=t=>String(t).replace(/&/g,"&amp;").replace(/[<]/g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"),l=t=>Array.isArray(t)?String(t[0]??""):e(t),s=(t,o)=>t?String(o??""):e(o),r=(t,o)=>!0===t||Array.isArray(t)&&t.includes(o),c=t=>`<sup class="lt-fnref">${t}</sup>`,i=t=>t===1/0?"∞":t===-1/0?"-∞":String(t??""),a=t=>"number"==typeof t&&isFinite(t),u=t=>a(t)||Math.abs(t)===1/0,f=t=>t?.length&&"number"==typeof t.find(t=>null!=t),p=t=>(t.columns||Object.keys(t.data||{})).filter(o=>o in(t.data||{})),h=(t,o)=>{let n=o;for(const e of t)"label"===e.type&&null!=e.labels?.[o]&&(n=e.labels[o]);return n};function d(t,o,n,e){if(t===1/0)return"∞";if(t===-1/0)return"−∞";if(!a(t))return null;let l=null!=e?function(t){if(!/e/i.test(t))return t;const[,o,n,e="",l]=t.match(/^(-?)(\d+)(?:\.(\d+))?e([+-]?\d+)$/i),s=+l,r=n+e,c=n.length+s;let i;return i=c<=0?`0.${"0".repeat(-c)}${r}`:c>=r.length?r+"0".repeat(c-r.length):`${r.slice(0,c)}.${r.slice(c)}`,o+i}(t.toPrecision(e)):null!=o?t.toFixed(o):String(t);if(/^-0(\.0+)?$/.test(l)&&(l=l.slice(1)),n){const t=l.split(".");t[0]=t[0].replace(/\B(?=(\d{3})+(?!\d))/g,n),l=t.join(".")}return"-"===l[0]&&(l=`−${l.slice(1)}`),null!=o||n||null!=e?l:null}function g(t,o){if(!o)return t.filter(t=>""!==t).join(" ");let n=o,e="";for(;n;){const o=n.match(/<<(.*?)>>/);if(!o){e+=m(n,t);break}o.index>0&&(e+=m(n.slice(0,o.index),t));const l=o[1],s=[...l.matchAll(/\{(\d+)\}/g)].map(t=>+t[1]);s.length&&!s.every(o=>""!==t[o-1])||(e+=m(l,t)),n=n.slice(o.index+o[0].length)}return e}function m(t,o){return o.forEach((o,n)=>t=t.split(`{${n+1}}`).join(o)),t}function w(t){const o=t.data||{},n=t.ops||[],e=p(t),l=e.length?o[e[0]].length:0,s={};for(const t of e)s[t]=o[t].map(i);!function(t,o,n){if(!1===t.auto_format)return;const e=t.data||{},l=t.ops||[],s=p(t),r=new Set;for(const t of l)if("fmt_number"===t.type)for(const o of t.columns||s)r.add(o);for(const t of s){if(r.has(t))continue;const s=e[t];if(!f(s))continue;const c=h(l,t),i=/%|[ _](pct|percent)$/i.test(c);if(/year/i.test(c)&&s.every(t=>null==t||/^\d{4}$/.test(String(t))))continue;let p=0,g=0;for(const t of s){if(!a(t))continue;const o=Math.abs(i?100*t:t),n=o<1?0:Math.floor(Math.log10(o))+1;n>p&&(p=n);const e=String(t).match(/\.(\d+)/);if(!e)continue;const l=e[1].replace(/0+$/,"").length-(i?2:0);l>g&&(g=l)}g=Math.min(g,Math.max(4-p,0));for(let e=0;e<n;e++){const n=s[e];if(!u(n))continue;const l=d(i?100*n:n,g," ");null!=l&&(o[t][e]=l+(i?"%":""))}}}(t,s,l);const r=(t,n)=>{for(const e of t)if(o[e])for(let t=0;t<l;t++)n(e,t,o[e][t])};for(const t of n){const o=t.columns||e;switch(t.type){case"fmt_number":r(o,(o,n,e)=>{if(!u(e))return;const l=!0===t.percent?100*e:e,r=t.percent?"%":"",c=d(l,t.decimals,t.big_mark??"",t.sig_digits),i=t.prefix||"",a=(t.suffix||"")+r;null!=c?s[o][n]=i+c+a:(i||a)&&(s[o][n]=i+String(l)+a)});break;case"fmt_date":r(o,(o,n,e)=>{if(null==e)return;const l=e instanceof Date?e:new Date(e);isNaN(l)||(s[o][n]=t.method?l[t.method]():t.options?l.toLocaleDateString(t.locale,t.options):l.toLocaleDateString(t.locale))});break;case"sub":r(o,(o,n,e)=>{null!=t.small&&a(e)&&0!==e&&Math.abs(e)<t.small?s[o][n]=t.small_text??`<${t.small}`:null!=t.zero&&0===e?s[o][n]=t.zero:null!=t.missing&&null==e&&(s[o][n]=t.missing)});break;case"merge":{const o=t.columns;if(!o||o.length<2)break;const n=o[0];for(let e=0;e<l;e++){const l=o.map(t=>s[t]?.[e]??"");s[n][e]=g(l,t.pattern)}break}}}const c=void 0===t.missing?"—":t.missing;if(c)for(const t of e)for(let n=0;n<l;n++)null==o[t][n]&&""===s[t][n]&&(s[t][n]=c);return{display:s,nRow:l}}function b(o){!function(t){if(!1===t.sort||!t.row_group)return;const o=t.data||{},n=[].concat(t.row_group),e=p(t),l=e.length?o[e[0]].length:0;if(!l)return;const s=Array.from({length:l},(t,o)=>o);s.sort((t,e)=>{for(const l of n){const n=o[l]?.[t],s=o[l]?.[e];if(n!=s){if(null==n)return 1;if(null==s)return-1;if(n<s)return-1;if(n>s)return 1}}return 0});for(const t of e)o[t]=s.map(n=>o[t][n]);const r=new Array(l);for(let t=0;t<l;t++)r[s[t]]=t+1;for(const o of t.ops||[])o.rows&&(o.rows=o.rows.map(t=>r[t-1]))}(o),function(t){const o=t.data||(t.data={}),n=o[p(t)[0]]?.length||0;for(const e of t.ops||[])"add_col"===e.type&&e.column&&!(e.column in o)&&(o[e.column]=new Array(n).fill(e.value??""),t.columns&&!t.columns.includes(e.column)&&(t.columns=[...t.columns,e.column]))}(o);const u=o.data||{},{display:d,nRow:g}=w(o),{visible:m,align:b,colLabels:$,colWidths:y,tableWidth:_,indent:x,groups:v,rowSpans:S,styles:j,spanners:A,cellMap:E,footnotes:k,notes:L,header:M}=function(t){const o=t.data||{},e=t.ops||[],l=p(t),s=l.length?o[l[0]].length:0,c=(t,o)=>{for(const n of e)n.type===t&&o(n)};let a="string"==typeof t.row_group;const u=Array.isArray(t.row_group)?t.row_group:t.row_group?[t.row_group]:[];a||1!==u.length||!1===t.auto_sep||f(o[u[0]])||!o[u[0]]?.some(t=>(t+"").length>20)||(a=!0);const d=new Set;for(const t of u)d.add(t);c("merge",t=>{!1!==t.hide&&t.columns&&t.columns.slice(1).forEach(t=>d.add(t))}),c("hide",t=>(t.columns||[]).forEach(t=>d.add(t)));let g=l.filter(t=>!d.has(t));c("move",t=>{const o=(t.columns||[]).filter(t=>g.includes(t));if(!o.length)return;const n=g.filter(t=>!o.includes(t));if(null==t.after)g=[...o,...n];else{const e=n.indexOf(t.after);e>=0&&(g=[...n.slice(0,e+1),...o,...n.slice(e+1)])}});const m=(t,o,n)=>{const e=g.indexOf(o);e>=0&&(t[e]=n)},w=g.map(t=>f(o[t])?"right":"left");c("align",t=>{for(const o of t.columns||[])m(w,o,t.align)});const b=o=>!1===t.auto_label?o:o.replace(/[._]/g," "),$=g.map(b);let y,_;c("label",t=>{for(const[o,n]of Object.entries(t.labels||{}))m($,o,n)}),c("width",t=>{if(t.table&&(_=t.table),t.widths){y||(y=g.map(()=>""));for(const[o,n]of Object.entries(t.widths))m(y,o,n)}});const x=new Array(s).fill(0);c("indent",t=>{if(t.rows)for(const o of t.rows)x[o-1]=t.level??1});const v=t=>{const o=[];for(let n=0;n<s;){const e=i(t[n]),l=[n+1];for(;++n<s&&i(t[n])===e;)l.push(n+1);o.push({label:e,rows:l})}return o};let S=[];if(a&&u.length&&o[u[0]]){const n=r(t.html_cols,u[0]);S.push(...v(o[u[0]]).map(t=>({...t,raw:n})))}c("row_group",t=>S.push({label:t.label,rows:t.rows})),c("group_order",t=>{if(!S.length)return;const o=[],n=[];for(const n of t.order||[]){const t=S.find(t=>t.label===n);t&&o.push(t)}for(const t of S)o.includes(t)||n.push(t);S=[...o,...n]});const j=[];if(!a&&u.length)for(const t of u){const n=new Array(s).fill(0);for(const e of v(o[t]||[]))n[e.rows[0]-1]=e.rows.length;j.push({col:t,label:h(e,t),spans:n})}const A=e.filter(t=>"style"===t.type);let E=(t.spanners||[]).map(t=>{const o=t.columns.slice().sort((t,o)=>g.indexOf(t)-g.indexOf(o));return{...t,columns:o}});if(t.auto_span){const o="string"==typeof t.auto_span?new RegExp(t.auto_span):/[._]/;E=[...E];for(let t=0;t<g.length;){const n=g[t].match(o);if(!n){t++;continue}const e=g[t].slice(0,n.index);let l=t+1;for(;l<g.length;){const t=g[l].match(o);if(!t||g[l].slice(0,t.index)!==e)break;l++}if(l-t>=2){E.push({label:e,columns:g.slice(t,l)});for(let n=t;n<l;n++){const t=g[n].match(o);t&&($[n]=b(g[n].slice(t.index+t[0].length)))}}t=l}}const k={};for(const t of e){const o=n[t.type];if(!o)continue;const e=o.resolve(t)||{};for(const t of Object.keys(e))k[t]={rnd:o,cfg:e[t]}}return{visible:g,align:w,colLabels:$,colWidths:y,tableWidth:_,indent:x,groups:S,rowSpans:j,styles:A,spanners:E,cellMap:k,footnotes:t.footnotes||[],notes:t.notes||[],header:t.header||{},nRow:s}}(o),O={esc:e,isNum:a,str:i},T=function(t){const o=[],n={};return t.forEach(t=>{null==n[t.text]&&(n[t.text]=o.length+1,o.push(t.text))}),{order:o,idx:n}}(k),H=((t,o)=>(n,e)=>{for(const l of t){const t=l.location;if(t.type!==n)continue;const s=o[l.text];if("title"===n&&t.group===e)return s;if("column_labels"===n&&t.columns.includes(e))return s;if("column_spanners"===n&&t.spanners.includes(e))return s;if("row_groups"===n){if("all"===t.match)return s;if("exact"===t.match&&t.values.includes(e))return s;if("starts_with"===t.match&&e.startsWith(t.value))return s}}return 0})(k,T.idx),R=S.length,D=m.length+R,W=t=>r(o.html_cols,t),q=[`<table class="lt-table"${_?` style="width:${_}"`:""}>`],B=t.LT?.plugins?.interactive&&o.interactive?.pager,N=!o._viewRows&&Array.isArray(B)&&B[0]?B[0]:0,z=(t,o)=>{const n=H(t,o);return n?c(n):""},C=(t,o)=>d[t]?.[o-1]??"",F=(t,o)=>o?` ${t}="${o}"`:"",K=m.map((t,o)=>((0===o&&v.length?"lt-indent ":"")+({right:"al-r",center:"al-c"}[b[o]]||"")).trimEnd()),P=(t,o,n)=>{for(let e=1;e<=g;e++)if(!t||t.includes(e))for(const t of o||m){const o=m.indexOf(t);o>=0&&n(`${e},${o}`,t,e)}},G={},I={},J=(t,o,n,e)=>{t[o]=t[o]?t[o]+e+n:n};for(const t of j)P(t.rows,t.columns?[].concat(t.columns):null,(o,n,e)=>{t.test&&!t.test(u[n][e-1])||(t.css&&J(G,o,t.css,";"),t.class&&J(I,o,t.class," "))});y&&y.some(t=>t)&&(q.push("<colgroup>"),R&&q.push("<col>".repeat(R)),y.forEach(t=>q.push(`<col${F("style",t?`width:${t}`:"")}>`)),q.push("</colgroup>"));const Q=[["title","lt-title"],["subtitle","lt-subtitle"]].filter(([t])=>null!=M[t]&&""!==M[t]).map(([t,o])=>`<div class="${o}">${l(M[t])}${z("title",t)}</div>`);if(Q.length&&q.push('<caption class="lt-caption">',...Q,"</caption>"),q.push("<thead>"),A.length){const t='<th class="lt-spanner-empty"></th>';q.push('<tr class="lt-spanner-row">'),q.push(t.repeat(R));for(let o=0;o<m.length;){const n=A.find(t=>t.columns[0]===m[o]);n?(q.push(`<th colspan="${n.columns.length}" scope="colgroup" class="lt-spanner">${l(n.label)}${z("column_spanners",n.label)}</th>`),o+=n.columns.length):(q.push(t),o++)}q.push("</tr>")}q.push("<tr>");for(const t of S)q.push(`<th scope="col" class="lt-row-group">${l(t.label)}</th>`);m.forEach((t,o)=>q.push(`<th scope="col"${F("class",K[o])}>${l($[o])}${z("column_labels",t)}</th>`)),q.push("</tr></thead>");const U={};for(const t of k){if("body"!==t.location.type)continue;const o=T.idx[t.text];P(t.location.rows,t.location.columns||[],t=>{U[t]=o})}const V=(t,o)=>{q.push("<tr>");for(let n=0;n<S.length;n++){const e=S[n];let l=o?o[n]:null;if(!o){const o=e.spans[t-1],n=(e.spans[t-2]||0)-1;l=o>0?{label:!0,open:o>1}:n>0?{fill:n}:null}l&&(l.label?q.push(`<th scope="row" class="lt-row-group${l.open?" lt-row-open":""}">${s(W(e.col),C(e.col,t))}${z("row_groups",i(u[e.col][t-1]))}</th>`):q.push(`<th class="lt-row-group"${F("rowspan",l.fill>1?l.fill:0)}></th>`))}const n=x[t-1]||0;for(let o=0;o<m.length;o++){const l=`${t},${o}`,r=m[o],a=U[l],f=I[l],p=[K[o],f].filter(Boolean).join(" ");let h=G[l]||"";0===o&&n&&(h=(h?h+";":"")+`padding-left:${n+1}em`);const g=E[r];if(g){const o=[p,g.rnd.cellClass?.(g.cfg)||""].filter(Boolean).join(" ");q.push(`<td${F("class",o)}${F("style",h)}>${g.rnd.cell(g.cfg,u,t,O)}${a?c(a):""}</td>`);continue}const w=i(u[r][t-1]),b=d[r][t-1],$=w!==b?` title="${e(w)}"`:"";q.push(`<td${F("class",p)}${F("style",h)}${$}>${s(W(r),b)}${a?c(a):""}</td>`)}q.push("</tr>")},X=(t,o)=>`<tr class="lt-row-group"><th colspan="${D}" scope="colgroup">${s(o,t)}${z("row_groups",t)}</th></tr>`;if(q.push("<tbody>"),o._viewRows){const t=S.length?(t=>{const o=t.map(()=>[]);for(let n=0;n<S.length;n++){const e=t=>S.slice(0,n+1).map(o=>i(u[o.col][t-1])).join("\0");for(let l=0;l<t.length;){let s=l+1;const r=e(t[l]);for(;s<t.length&&e(t[s])===r;)s++;const c=s-l;o[l][n]={label:!0,open:c>1},c>1&&(o[l+1][n]={fill:c-1}),l=s}}return o})(o._viewRows.filter(t=>"number"==typeof t)):null;let n=0;for(const e of o._viewRows)e&&"object"==typeof e?q.push(X(e.label,e.raw)):V(e,t?t[n++]:null)}else if(v.length){const t={};let o=0;for(const n of v){if(N&&o>=N)break;q.push(X(n.label,n.raw));for(const e of n.rows)if(t[e]=1,V(e),N&&++o>=N)break}for(let n=1;n<=g&&(!N||o<N);n++)t[n]||(V(n),o++)}else{const t=N?Math.min(g,N):g;for(let o=1;o<=t;o++)V(o)}q.push("</tbody>");const Y=m.map(t=>E[t]&&E[t].rnd.foot?.(E[t].cfg,O)||""),Z=Y.some(t=>t);if(T.order.length||L.length||Z){const t=(t,o)=>`<tr class="${t}"><td colspan="${D}">${o}</td></tr>`;q.push('<tfoot class="lt-footer">'),Z&&(q.push('<tr class="lt-plot-foot">'),q.push("<td></td>".repeat(R)),m.forEach((t,o)=>{const n=E[t],e=Y[o]&&n&&n.rnd.cellClass?.(n.cfg)||"",l=[K[o],e].filter(Boolean).join(" ");q.push(`<td${F("class",l)}>${Y[o]}</td>`)}),q.push("</tr>")),T.order.forEach((o,n)=>q.push(t("lt-footnote",`${c(n+1)} ${l(o)}`)));for(const o of L)q.push(t("lt-source-note",l(o)));q.push("</tfoot>")}q.push("</table>"),o._cols=m,o._display=d,o._groups=v.length?v:null,o._indent=x.some(t=>t)?x:null,o._rowspan=S.length?S.map(t=>t.col):null;const tt=o.wrap||{},ot=["lt-wrap"].concat(tt.class||[]).join(" "),nt=Object.keys(tt).filter(t=>"class"!==t).map(t=>F(t,e(tt[t]))).join("");return`<div${F("class",ot)}${nt}>${q.join("")}</div>`}const $=t.LT?.plugins||{},y=t.LT?.onMount||[],_=(t,o)=>{t._ltSpec=o;const n=t.tHead&&[...t.tHead.rows].pop(),e=(o._rowspan||[]).length;if(n){const l=t._ltHead={};(o._cols||[]).forEach((t,o)=>l[t]=n.cells[e+o])}return(t=>{const o=(t,o)=>{t.altKey&&o.classList.toggle("lt-raw")};t.onclick=n=>{1===n.detail&&o(n,t)},t.ondblclick=n=>{o(n,t.ownerDocument.documentElement)}})(t),y.forEach(n=>n(t,o)),t},x=(t,n)=>{t.insertAdjacentHTML("afterend",b(n)),_(o(t.nextElementSibling,"table"),n)},v={push:t=>x(t.s,t.d)};(t.LT?.q||[]).forEach(v.push),t.LT={build:t=>x(document.currentScript,t),render:(t,n)=>(t.innerHTML=b(n),_(o(t,"table"),n)),refresh:t=>{const n=t?._ltSpec,e=t?.closest(".lt-wrap");if(!n||!e)return;e.insertAdjacentHTML("afterend",b(n));const l=e.nextElementSibling;return e.remove(),_(o(l,"table"),n)},buildHtml:b,plugins:$,onMount:y,cells:n,q:v}})(window);
+</script>
 <p>The probabilities under the null and alternative are recomputed
 accounting for the inactive bounds. The underlying cumulative futility
 crossing probability does not increase after IA1 since no further
@@ -1032,7 +377,7 @@ argument; it is sometimes referred to as average conditional power. By
 default, <code>gsBoundSummary()</code> uses a normal prior centered
 halfway between the null and alternative, with standard deviation
 <code>10 / sqrt(x$n.fix)</code>. Its variance is equivalent to observing
-1% of the fixed-design information, so it is intended to be relatively
+1% of the fixed design information, so it is intended to be relatively
 weak. This means that the posterior used to determine predictive power
 is dominated by the interim data and primarily reflects variability in
 the interim observed treatment effect.</p>
@@ -1045,530 +390,22 @@ error allocated to the lower bound. To be somewhat aggressive, we set
 considered here, we skip efficacy testing at IA1:</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>xs <span class="ot">&lt;-</span> <span class="fu">do.call</span>(gsSurv, <span class="fu">c</span>(survival_args, <span class="fu">list</span>(</span>
 <span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="at">test.type =</span> <span class="dv">6</span>,</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">astar =</span> .<span class="dv">15</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">astar =</span> <span class="fl">.15</span>,</span>
 <span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">testUpper =</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>),</span>
 <span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="at">testLower =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">FALSE</span>)</span>
 <span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>)))</span>
 <span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="fu">gsBoundSummary</span>(xs, <span class="at">exclude =</span> <span class="cn">NULL</span>) <span class="sc">|&gt;</span></span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>  gt<span class="sc">::</span><span class="fu">gt</span>()</span></code></pre></div>
-<div id="idzyizqlgy" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#idzyizqlgy table {
-font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
--webkit-font-smoothing: antialiased;
--moz-osx-font-smoothing: grayscale;
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>  <span class="fu">lt</span>()</span></code></pre></div>
+<script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
+{
+  "data": {
+    "Analysis": ["IA 1: 40%", "N: 548", "Events: 135", "Month: 15", "", "", "", "", "", "", "IA 2: 70%", "N: 612", "Events: 235", "Month: 20", "", "", "", "", "", "", "Final", "N: 612", "Events: 336", "Month: 36", "", "", ""],
+    "Value": ["Z", "p (1-sided)", "~HR at bound", "Spending", "B-value", "CP", "CP H1", "PP", "P(Cross) if HR=1", "P(Cross) if HR=0.7", "Z", "p (1-sided)", "~HR at bound", "Spending", "B-value", "CP", "CP H1", "PP", "P(Cross) if HR=1", "P(Cross) if HR=0.7", "Z", "p (1-sided)", "~HR at bound", "Spending", "B-value", "P(Cross) if HR=1", "P(Cross) if HR=0.7"],
+    "Efficacy": [null, null, null, null, null, null, null, null, null, null, 2.438, 0.0074, 0.7273, 0.0074, 2.0398, 0.9524, 0.9686, 0.9179, 0.0074, 0.6152, 1.9999, 0.0228, 0.8037, 0.0176, 1.9999, 0.025, 0.9],
+    "Futility": [-1.4171, 0.9218, 1.2774, 0.0782, -0.8962, 0, 0.113, 3e-04, 0.0782, 2e-04, -1.4036, 0.9198, 1.2012, 0.0412, -1.1743, 0, 0, 0, 0.1195, 3e-04, null, null, null, null, null, null, null]
+  }
 }
-#idzyizqlgy thead, #idzyizqlgy tbody, #idzyizqlgy tfoot, #idzyizqlgy tr, #idzyizqlgy td, #idzyizqlgy th {
-border-style: none;
-}
-#idzyizqlgy p {
-margin: 0;
-padding: 0;
-}
-#idzyizqlgy .gt_table {
-display: table;
-border-collapse: collapse;
-line-height: normal;
-margin-left: auto;
-margin-right: auto;
-color: #333333;
-font-size: 16px;
-font-weight: normal;
-font-style: normal;
-background-color: #FFFFFF;
-width: auto;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #A8A8A8;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #A8A8A8;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-}
-#idzyizqlgy .gt_caption {
-padding-top: 4px;
-padding-bottom: 4px;
-}
-#idzyizqlgy .gt_title {
-color: #333333;
-font-size: 125%;
-font-weight: initial;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-color: #FFFFFF;
-border-bottom-width: 0;
-}
-#idzyizqlgy .gt_subtitle {
-color: #333333;
-font-size: 85%;
-font-weight: initial;
-padding-top: 3px;
-padding-bottom: 5px;
-padding-left: 5px;
-padding-right: 5px;
-border-top-color: #FFFFFF;
-border-top-width: 0;
-}
-#idzyizqlgy .gt_heading {
-background-color: #FFFFFF;
-text-align: center;
-border-bottom-color: #FFFFFF;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-}
-#idzyizqlgy .gt_bottom_border {
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#idzyizqlgy .gt_col_headings {
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-}
-#idzyizqlgy .gt_col_heading {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: normal;
-text-transform: inherit;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: bottom;
-padding-top: 5px;
-padding-bottom: 6px;
-padding-left: 5px;
-padding-right: 5px;
-overflow-x: hidden;
-}
-#idzyizqlgy .gt_column_spanner_outer {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: normal;
-text-transform: inherit;
-padding-top: 0;
-padding-bottom: 0;
-padding-left: 4px;
-padding-right: 4px;
-}
-#idzyizqlgy .gt_column_spanner_outer:first-child {
-padding-left: 0;
-}
-#idzyizqlgy .gt_column_spanner_outer:last-child {
-padding-right: 0;
-}
-#idzyizqlgy .gt_column_spanner {
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-vertical-align: bottom;
-padding-top: 5px;
-padding-bottom: 5px;
-overflow-x: hidden;
-display: inline-block;
-width: 100%;
-}
-#idzyizqlgy .gt_spanner_row {
-border-bottom-style: hidden;
-}
-#idzyizqlgy .gt_group_heading {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: middle;
-text-align: left;
-}
-#idzyizqlgy .gt_empty_group_heading {
-padding: 0.5px;
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-vertical-align: middle;
-}
-#idzyizqlgy .gt_from_md > :first-child {
-margin-top: 0;
-}
-#idzyizqlgy .gt_from_md > :last-child {
-margin-bottom: 0;
-}
-#idzyizqlgy .gt_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-margin: 10px;
-border-top-style: solid;
-border-top-width: 1px;
-border-top-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: middle;
-overflow-x: hidden;
-}
-#idzyizqlgy .gt_stub {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-right-style: solid;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-padding-left: 5px;
-padding-right: 5px;
-}
-#idzyizqlgy .gt_stub_row_group {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-right-style: solid;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-padding-left: 5px;
-padding-right: 5px;
-vertical-align: top;
-}
-#idzyizqlgy .gt_row_group_first td {
-border-top-width: 2px;
-}
-#idzyizqlgy .gt_row_group_first th {
-border-top-width: 2px;
-}
-#idzyizqlgy .gt_summary_row {
-color: #333333;
-background-color: #FFFFFF;
-text-transform: inherit;
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#idzyizqlgy .gt_first_summary_row {
-border-top-style: solid;
-border-top-color: #D3D3D3;
-}
-#idzyizqlgy .gt_first_summary_row.thick {
-border-top-width: 2px;
-}
-#idzyizqlgy .gt_last_summary_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#idzyizqlgy .gt_grand_summary_row {
-color: #333333;
-background-color: #FFFFFF;
-text-transform: inherit;
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#idzyizqlgy .gt_first_grand_summary_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-top-style: double;
-border-top-width: 6px;
-border-top-color: #D3D3D3;
-}
-#idzyizqlgy .gt_last_grand_summary_row_top {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-style: double;
-border-bottom-width: 6px;
-border-bottom-color: #D3D3D3;
-}
-#idzyizqlgy .gt_striped {
-background-color: rgba(128, 128, 128, 0.05);
-}
-#idzyizqlgy .gt_table_body {
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#idzyizqlgy .gt_footnotes {
-color: #333333;
-background-color: #FFFFFF;
-border-bottom-style: none;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-}
-#idzyizqlgy .gt_footnote {
-margin: 0px;
-font-size: 90%;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#idzyizqlgy .gt_sourcenotes {
-color: #333333;
-background-color: #FFFFFF;
-border-bottom-style: none;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-}
-#idzyizqlgy .gt_sourcenote {
-font-size: 90%;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#idzyizqlgy .gt_left {
-text-align: left;
-}
-#idzyizqlgy .gt_center {
-text-align: center;
-}
-#idzyizqlgy .gt_right {
-text-align: right;
-font-variant-numeric: tabular-nums;
-}
-#idzyizqlgy .gt_font_normal {
-font-weight: normal;
-}
-#idzyizqlgy .gt_font_bold {
-font-weight: bold;
-}
-#idzyizqlgy .gt_font_italic {
-font-style: italic;
-}
-#idzyizqlgy .gt_super {
-font-size: 65%;
-}
-#idzyizqlgy .gt_footnote_marks {
-font-size: 75%;
-vertical-align: 0.4em;
-position: initial;
-}
-#idzyizqlgy .gt_asterisk {
-font-size: 100%;
-vertical-align: 0;
-}
-#idzyizqlgy .gt_indent_1 {
-text-indent: 5px;
-}
-#idzyizqlgy .gt_indent_2 {
-text-indent: 10px;
-}
-#idzyizqlgy .gt_indent_3 {
-text-indent: 15px;
-}
-#idzyizqlgy .gt_indent_4 {
-text-indent: 20px;
-}
-#idzyizqlgy .gt_indent_5 {
-text-indent: 25px;
-}
-#idzyizqlgy .katex-display {
-display: inline-flex !important;
-margin-bottom: 0.75em !important;
-}
-#idzyizqlgy div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
-height: 0px !important;
-}
-</style>
-<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
-  <thead>
-    <tr class="gt_col_headings">
-      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Analysis">Analysis</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Value">Value</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Efficacy">Efficacy</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Futility">Futility</th>
-    </tr>
-  </thead>
-  <tbody class="gt_table_body">
-    <tr><td headers="Analysis" class="gt_row gt_left">IA 1: 40%</td>
-<td headers="Value" class="gt_row gt_left">Z</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">-1.4171</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">N: 548</td>
-<td headers="Value" class="gt_row gt_left">p (1-sided)</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.9218</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Events: 135</td>
-<td headers="Value" class="gt_row gt_left">~HR at bound</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">1.2774</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Month: 15</td>
-<td headers="Value" class="gt_row gt_left">Spending</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0782</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">B-value</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">-0.8962</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0000</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP H1</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.1130</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">PP</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0003</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=1</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0782</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=0.7</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0002</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">IA 2: 70%</td>
-<td headers="Value" class="gt_row gt_left">Z</td>
-<td headers="Efficacy" class="gt_row gt_right">2.4380</td>
-<td headers="Futility" class="gt_row gt_right">-1.4036</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">N: 612</td>
-<td headers="Value" class="gt_row gt_left">p (1-sided)</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0074</td>
-<td headers="Futility" class="gt_row gt_right">0.9198</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Events: 235</td>
-<td headers="Value" class="gt_row gt_left">~HR at bound</td>
-<td headers="Efficacy" class="gt_row gt_right">0.7273</td>
-<td headers="Futility" class="gt_row gt_right">1.2012</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Month: 20</td>
-<td headers="Value" class="gt_row gt_left">Spending</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0074</td>
-<td headers="Futility" class="gt_row gt_right">0.0412</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">B-value</td>
-<td headers="Efficacy" class="gt_row gt_right">2.0398</td>
-<td headers="Futility" class="gt_row gt_right">-1.1743</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9524</td>
-<td headers="Futility" class="gt_row gt_right">0.0000</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP H1</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9686</td>
-<td headers="Futility" class="gt_row gt_right">0.0000</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">PP</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9179</td>
-<td headers="Futility" class="gt_row gt_right">0.0000</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=1</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0074</td>
-<td headers="Futility" class="gt_row gt_right">0.1195</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=0.7</td>
-<td headers="Efficacy" class="gt_row gt_right">0.6152</td>
-<td headers="Futility" class="gt_row gt_right">0.0003</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Final</td>
-<td headers="Value" class="gt_row gt_left">Z</td>
-<td headers="Efficacy" class="gt_row gt_right">1.9999</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">N: 612</td>
-<td headers="Value" class="gt_row gt_left">p (1-sided)</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0228</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Events: 336</td>
-<td headers="Value" class="gt_row gt_left">~HR at bound</td>
-<td headers="Efficacy" class="gt_row gt_right">0.8037</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Month: 36</td>
-<td headers="Value" class="gt_row gt_left">Spending</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0176</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">B-value</td>
-<td headers="Efficacy" class="gt_row gt_right">1.9999</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=1</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0250</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=0.7</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9000</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-  </tbody>
-  
-</table>
-</div>
+})</script>
 </div>
 <div id="example-3-selective-harm-monitoring-test.type-78" class="section level2">
 <h2>Example 3: Selective harm monitoring (test.type 7/8)</h2>
@@ -1587,564 +424,38 @@ for harm spending and skip efficacy testing at IA1:</p>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="co"># Harm bound design with harm monitoring only at IA1 and IA2</span></span>
 <span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>xh <span class="ot">&lt;-</span> <span class="fu">do.call</span>(gsSurv, <span class="fu">c</span>(survival_args, <span class="fu">list</span>(</span>
 <span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="at">test.type =</span> <span class="dv">8</span>,</span>
-<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="at">astar =</span> .<span class="dv">15</span>,</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="at">astar =</span> <span class="fl">.15</span>,</span>
 <span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  <span class="at">sfharm =</span> sfHSD,</span>
 <span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>  <span class="at">sfharmparam =</span> <span class="dv">1</span>,</span>
 <span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>  <span class="at">testUpper =</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>),</span>
 <span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>  <span class="at">testHarm =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">FALSE</span>)</span>
 <span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>)))</span>
-<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="fu">gsBoundSummary</span>(xh, <span class="at">exclude =</span> <span class="cn">NULL</span>) <span class="sc">|&gt;</span> gt<span class="sc">::</span><span class="fu">gt</span>()</span></code></pre></div>
-<div id="elwnzboqwc" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#elwnzboqwc table {
-font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
--webkit-font-smoothing: antialiased;
--moz-osx-font-smoothing: grayscale;
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="fu">gsBoundSummary</span>(xh, <span class="at">exclude =</span> <span class="cn">NULL</span>) <span class="sc">|&gt;</span> <span class="fu">lt</span>()</span></code></pre></div>
+<script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
+{
+  "data": {
+    "Analysis": ["IA 1: 40%", "N: 668", "Events: 164", "Month: 15", "", "", "", "", "", "", "", "", "IA 2: 70%", "N: 746", "Events: 286", "Month: 20", "", "", "", "", "", "", "", "", "Final", "N: 746", "Events: 409", "Month: 36", "", "", "", "", ""],
+    "Value": ["Z", "p (1-sided)", "~HR at bound", "Spending", "B-value", "CP", "CP H1", "PP", "P(Cross) if HR=1", "P(Cross) if HR=0.7", "P(Cross, no futility) if HR=1", "P(Cross, no futility) if HR=0.7", "Z", "p (1-sided)", "~HR at bound", "Spending", "B-value", "CP", "CP H1", "PP", "P(Cross) if HR=1", "P(Cross) if HR=0.7", "P(Cross, no futility) if HR=1", "P(Cross, no futility) if HR=0.7", "Z", "p (1-sided)", "~HR at bound", "Spending", "B-value", "P(Cross) if HR=1", "P(Cross) if HR=0.7", "P(Cross, no futility) if HR=1", "P(Cross, no futility) if HR=0.7"],
+    "Harm": [-1.4171, 0.9218, 1.2483, 0.0782, -0.8962, 0, 0.0304, 0, 0.0782, 1e-04, 0.0782, 1e-04, -1.4036, 0.9198, 1.1807, 0.0412, -1.1743, 0, 1e-04, 0, 0.0784, 1e-04, 0.1195, 1e-04, null, null, null, null, null, null, null, null, null],
+    "Futility": [0.6539, 0.2566, 0.9027, 0.0522, 0.4136, 0.0775, 0.656, 0.1737, 0.6652, 0.052, null, null, 1.374, 0.0847, 0.8499, 0.0275, 1.1496, 0.2569, 0.663, 0.2924, 0.85, 0.0795, null, null, 1.9999, 0.0228, 0.8204, 0.0204, 1.9999, 0.9021, 0.0999, null, null],
+    "Efficacy": [null, null, null, null, null, null, null, null, null, null, null, null, 2.438, 0.0074, 0.7494, 0.0074, 2.0398, 0.9524, 0.9796, 0.9182, 0.0073, 0.7132, null, null, 1.9999, 0.0228, 0.8204, 0.0176, 1.9999, 0.0195, 0.9, null, null]
+  },
+  "footnotes": [
+    {
+      "text": "No-futility rows give harm crossing probabilities ignoring futility stopping, retaining earlier harm and efficacy stops. They are not actual stopping probabilities and must not be added to other boundary probabilities.",
+      "location": {
+        "type": "column_labels",
+        "columns": ["Harm"]
+      }
+    }
+  ]
 }
-#elwnzboqwc thead, #elwnzboqwc tbody, #elwnzboqwc tfoot, #elwnzboqwc tr, #elwnzboqwc td, #elwnzboqwc th {
-border-style: none;
-}
-#elwnzboqwc p {
-margin: 0;
-padding: 0;
-}
-#elwnzboqwc .gt_table {
-display: table;
-border-collapse: collapse;
-line-height: normal;
-margin-left: auto;
-margin-right: auto;
-color: #333333;
-font-size: 16px;
-font-weight: normal;
-font-style: normal;
-background-color: #FFFFFF;
-width: auto;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #A8A8A8;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #A8A8A8;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-}
-#elwnzboqwc .gt_caption {
-padding-top: 4px;
-padding-bottom: 4px;
-}
-#elwnzboqwc .gt_title {
-color: #333333;
-font-size: 125%;
-font-weight: initial;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-color: #FFFFFF;
-border-bottom-width: 0;
-}
-#elwnzboqwc .gt_subtitle {
-color: #333333;
-font-size: 85%;
-font-weight: initial;
-padding-top: 3px;
-padding-bottom: 5px;
-padding-left: 5px;
-padding-right: 5px;
-border-top-color: #FFFFFF;
-border-top-width: 0;
-}
-#elwnzboqwc .gt_heading {
-background-color: #FFFFFF;
-text-align: center;
-border-bottom-color: #FFFFFF;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-}
-#elwnzboqwc .gt_bottom_border {
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#elwnzboqwc .gt_col_headings {
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-}
-#elwnzboqwc .gt_col_heading {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: normal;
-text-transform: inherit;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: bottom;
-padding-top: 5px;
-padding-bottom: 6px;
-padding-left: 5px;
-padding-right: 5px;
-overflow-x: hidden;
-}
-#elwnzboqwc .gt_column_spanner_outer {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: normal;
-text-transform: inherit;
-padding-top: 0;
-padding-bottom: 0;
-padding-left: 4px;
-padding-right: 4px;
-}
-#elwnzboqwc .gt_column_spanner_outer:first-child {
-padding-left: 0;
-}
-#elwnzboqwc .gt_column_spanner_outer:last-child {
-padding-right: 0;
-}
-#elwnzboqwc .gt_column_spanner {
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-vertical-align: bottom;
-padding-top: 5px;
-padding-bottom: 5px;
-overflow-x: hidden;
-display: inline-block;
-width: 100%;
-}
-#elwnzboqwc .gt_spanner_row {
-border-bottom-style: hidden;
-}
-#elwnzboqwc .gt_group_heading {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: middle;
-text-align: left;
-}
-#elwnzboqwc .gt_empty_group_heading {
-padding: 0.5px;
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-vertical-align: middle;
-}
-#elwnzboqwc .gt_from_md > :first-child {
-margin-top: 0;
-}
-#elwnzboqwc .gt_from_md > :last-child {
-margin-bottom: 0;
-}
-#elwnzboqwc .gt_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-margin: 10px;
-border-top-style: solid;
-border-top-width: 1px;
-border-top-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: middle;
-overflow-x: hidden;
-}
-#elwnzboqwc .gt_stub {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-right-style: solid;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-padding-left: 5px;
-padding-right: 5px;
-}
-#elwnzboqwc .gt_stub_row_group {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-right-style: solid;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-padding-left: 5px;
-padding-right: 5px;
-vertical-align: top;
-}
-#elwnzboqwc .gt_row_group_first td {
-border-top-width: 2px;
-}
-#elwnzboqwc .gt_row_group_first th {
-border-top-width: 2px;
-}
-#elwnzboqwc .gt_summary_row {
-color: #333333;
-background-color: #FFFFFF;
-text-transform: inherit;
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#elwnzboqwc .gt_first_summary_row {
-border-top-style: solid;
-border-top-color: #D3D3D3;
-}
-#elwnzboqwc .gt_first_summary_row.thick {
-border-top-width: 2px;
-}
-#elwnzboqwc .gt_last_summary_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#elwnzboqwc .gt_grand_summary_row {
-color: #333333;
-background-color: #FFFFFF;
-text-transform: inherit;
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#elwnzboqwc .gt_first_grand_summary_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-top-style: double;
-border-top-width: 6px;
-border-top-color: #D3D3D3;
-}
-#elwnzboqwc .gt_last_grand_summary_row_top {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-style: double;
-border-bottom-width: 6px;
-border-bottom-color: #D3D3D3;
-}
-#elwnzboqwc .gt_striped {
-background-color: rgba(128, 128, 128, 0.05);
-}
-#elwnzboqwc .gt_table_body {
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#elwnzboqwc .gt_footnotes {
-color: #333333;
-background-color: #FFFFFF;
-border-bottom-style: none;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-}
-#elwnzboqwc .gt_footnote {
-margin: 0px;
-font-size: 90%;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#elwnzboqwc .gt_sourcenotes {
-color: #333333;
-background-color: #FFFFFF;
-border-bottom-style: none;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-}
-#elwnzboqwc .gt_sourcenote {
-font-size: 90%;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#elwnzboqwc .gt_left {
-text-align: left;
-}
-#elwnzboqwc .gt_center {
-text-align: center;
-}
-#elwnzboqwc .gt_right {
-text-align: right;
-font-variant-numeric: tabular-nums;
-}
-#elwnzboqwc .gt_font_normal {
-font-weight: normal;
-}
-#elwnzboqwc .gt_font_bold {
-font-weight: bold;
-}
-#elwnzboqwc .gt_font_italic {
-font-style: italic;
-}
-#elwnzboqwc .gt_super {
-font-size: 65%;
-}
-#elwnzboqwc .gt_footnote_marks {
-font-size: 75%;
-vertical-align: 0.4em;
-position: initial;
-}
-#elwnzboqwc .gt_asterisk {
-font-size: 100%;
-vertical-align: 0;
-}
-#elwnzboqwc .gt_indent_1 {
-text-indent: 5px;
-}
-#elwnzboqwc .gt_indent_2 {
-text-indent: 10px;
-}
-#elwnzboqwc .gt_indent_3 {
-text-indent: 15px;
-}
-#elwnzboqwc .gt_indent_4 {
-text-indent: 20px;
-}
-#elwnzboqwc .gt_indent_5 {
-text-indent: 25px;
-}
-#elwnzboqwc .katex-display {
-display: inline-flex !important;
-margin-bottom: 0.75em !important;
-}
-#elwnzboqwc div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
-height: 0px !important;
-}
-</style>
-<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
-  <thead>
-    <tr class="gt_col_headings">
-      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Analysis">Analysis</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Value">Value</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Harm">Harm</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Futility">Futility</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Efficacy">Efficacy</th>
-    </tr>
-  </thead>
-  <tbody class="gt_table_body">
-    <tr><td headers="Analysis" class="gt_row gt_left">IA 1: 40%</td>
-<td headers="Value" class="gt_row gt_left">Z</td>
-<td headers="Harm" class="gt_row gt_right">-1.4171</td>
-<td headers="Futility" class="gt_row gt_right">0.6540</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">N: 668</td>
-<td headers="Value" class="gt_row gt_left">p (1-sided)</td>
-<td headers="Harm" class="gt_row gt_right">0.9218</td>
-<td headers="Futility" class="gt_row gt_right">0.2566</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Events: 164</td>
-<td headers="Value" class="gt_row gt_left">~HR at bound</td>
-<td headers="Harm" class="gt_row gt_right">1.2483</td>
-<td headers="Futility" class="gt_row gt_right">0.9027</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Month: 15</td>
-<td headers="Value" class="gt_row gt_left">Spending</td>
-<td headers="Harm" class="gt_row gt_right">0.0782</td>
-<td headers="Futility" class="gt_row gt_right">0.0522</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">B-value</td>
-<td headers="Harm" class="gt_row gt_right">-0.8962</td>
-<td headers="Futility" class="gt_row gt_right">0.4136</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP</td>
-<td headers="Harm" class="gt_row gt_right">0.0000</td>
-<td headers="Futility" class="gt_row gt_right">0.0776</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP H1</td>
-<td headers="Harm" class="gt_row gt_right">0.0305</td>
-<td headers="Futility" class="gt_row gt_right">0.6560</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">PP</td>
-<td headers="Harm" class="gt_row gt_right">0.0000</td>
-<td headers="Futility" class="gt_row gt_right">0.1737</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=1</td>
-<td headers="Harm" class="gt_row gt_right">0.0782</td>
-<td headers="Futility" class="gt_row gt_right">0.6652</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=0.7</td>
-<td headers="Harm" class="gt_row gt_right">0.0001</td>
-<td headers="Futility" class="gt_row gt_right">0.0520</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">IA 2: 70%</td>
-<td headers="Value" class="gt_row gt_left">Z</td>
-<td headers="Harm" class="gt_row gt_right">-1.4036</td>
-<td headers="Futility" class="gt_row gt_right">1.3740</td>
-<td headers="Efficacy" class="gt_row gt_right">2.4380</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">N: 746</td>
-<td headers="Value" class="gt_row gt_left">p (1-sided)</td>
-<td headers="Harm" class="gt_row gt_right">0.9198</td>
-<td headers="Futility" class="gt_row gt_right">0.0847</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0074</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Events: 286</td>
-<td headers="Value" class="gt_row gt_left">~HR at bound</td>
-<td headers="Harm" class="gt_row gt_right">1.1807</td>
-<td headers="Futility" class="gt_row gt_right">0.8499</td>
-<td headers="Efficacy" class="gt_row gt_right">0.7494</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Month: 20</td>
-<td headers="Value" class="gt_row gt_left">Spending</td>
-<td headers="Harm" class="gt_row gt_right">0.0412</td>
-<td headers="Futility" class="gt_row gt_right">0.0275</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0074</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">B-value</td>
-<td headers="Harm" class="gt_row gt_right">-1.1743</td>
-<td headers="Futility" class="gt_row gt_right">1.1496</td>
-<td headers="Efficacy" class="gt_row gt_right">2.0398</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP</td>
-<td headers="Harm" class="gt_row gt_right">0.0000</td>
-<td headers="Futility" class="gt_row gt_right">0.2569</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9524</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP H1</td>
-<td headers="Harm" class="gt_row gt_right">0.0001</td>
-<td headers="Futility" class="gt_row gt_right">0.6629</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9796</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">PP</td>
-<td headers="Harm" class="gt_row gt_right">0.0000</td>
-<td headers="Futility" class="gt_row gt_right">0.2924</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9182</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=1</td>
-<td headers="Harm" class="gt_row gt_right">0.0784</td>
-<td headers="Futility" class="gt_row gt_right">0.8500</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0073</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=0.7</td>
-<td headers="Harm" class="gt_row gt_right">0.0001</td>
-<td headers="Futility" class="gt_row gt_right">0.0795</td>
-<td headers="Efficacy" class="gt_row gt_right">0.7132</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Final</td>
-<td headers="Value" class="gt_row gt_left">Z</td>
-<td headers="Harm" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">1.9999</td>
-<td headers="Efficacy" class="gt_row gt_right">1.9999</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">N: 746</td>
-<td headers="Value" class="gt_row gt_left">p (1-sided)</td>
-<td headers="Harm" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0228</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0228</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Events: 409</td>
-<td headers="Value" class="gt_row gt_left">~HR at bound</td>
-<td headers="Harm" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.8204</td>
-<td headers="Efficacy" class="gt_row gt_right">0.8204</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Month: 36</td>
-<td headers="Value" class="gt_row gt_left">Spending</td>
-<td headers="Harm" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0204</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0176</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">B-value</td>
-<td headers="Harm" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">1.9999</td>
-<td headers="Efficacy" class="gt_row gt_right">1.9999</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=1</td>
-<td headers="Harm" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.9021</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0195</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=0.7</td>
-<td headers="Harm" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0999</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9000</td></tr>
-  </tbody>
-  
-</table>
-</div>
+})</script>
 <p>The harm bound is <code>NA</code> at the final analysis.</p>
-<div id="why-skipping-final-futility-can-change-an-earlier-harm-bound" class="section level3">
-<h3>Why skipping final futility can change an earlier harm bound</h3>
+<div id="harm-calibration-when-futility-is-skipped" class="section level3">
+<h3>Harm calibration when futility is skipped</h3>
 <p>For <code>test.type = 7</code> and <code>8</code>, harm and futility
-are mutually exclusive lower-tail stopping outcomes. When both bounds
+are mutually exclusive lower tail stopping outcomes. When both bounds
 are active, observations at or below the harm bound are classified as
 harm stops, while observations between the harm and futility bounds are
 classified as futility-only stops. If futility is inactive but harm
@@ -2152,15 +463,18 @@ remains active, harm becomes the only active lower stopping boundary at
 that analysis.</p>
 <p>This distinction applies even to <code>test.type = 8</code>.
 Non-binding means that futility and harm stopping are ignored when Type
-I error is protected; it does not mean that the reported harm and
-futility boundaries are derived independently. The boundaries are
-jointly calibrated to their spending targets and active testing
-schedules.</p>
+I error is protected; it does not mean that futility is ignored in
+reported stopping probabilities. Harm spending is now calibrated
+ignoring futility stopping for both types 7 and 8, while retaining
+efficacy stopping. Actual harm probabilities still include earlier
+futility stopping and can be below the spending targets. The harm bound
+is capped at an active futility bound if needed to retain their
+ordering.</p>
 <p>The following three designs skip efficacy testing at IA1. They differ
 only in whether futility and harm are tested at the final analysis:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>common_harm_args <span class="ot">&lt;-</span> <span class="fu">c</span>(survival_args, <span class="fu">list</span>(</span>
 <span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="at">test.type =</span> <span class="dv">8</span>,</span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="at">astar =</span> .<span class="dv">15</span>,</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="at">astar =</span> <span class="fl">.15</span>,</span>
 <span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="at">testUpper =</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>),</span>
 <span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  <span class="at">sfharm =</span> sfHSD,</span>
 <span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>  <span class="at">sfharmparam =</span> <span class="dv">1</span></span>
@@ -2197,58 +511,45 @@ only in whether futility and harm are tested at the final analysis:</p>
 <span id="cb6-37"><a href="#cb6-37" tabindex="-1"></a>  <span class="st">`</span><span class="at">Both final lower bounds skipped</span><span class="st">`</span> <span class="ot">=</span> x_matched_lower<span class="sc">$</span>harm<span class="sc">$</span>bound,</span>
 <span id="cb6-38"><a href="#cb6-38" tabindex="-1"></a>  <span class="at">check.names =</span> <span class="cn">FALSE</span></span>
 <span id="cb6-39"><a href="#cb6-39" tabindex="-1"></a>)</span>
-<span id="cb6-40"><a href="#cb6-40" tabindex="-1"></a><span class="fu">kable</span>(harm_comparison, <span class="at">digits =</span> <span class="dv">3</span>, <span class="at">caption =</span> <span class="st">&quot;Harm bounds by final-analysis testing schedule&quot;</span>)</span></code></pre></div>
-<table>
-<caption>Harm bounds by final-analysis testing schedule</caption>
-<colgroup>
-<col width="11%" />
-<col width="29%" />
-<col width="19%" />
-<col width="39%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th align="right">Analysis</th>
-<th align="right">All lower bounds active</th>
-<th align="right">Final harm only</th>
-<th align="right">Both final lower bounds skipped</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td align="right">1</td>
-<td align="right">-1.417</td>
-<td align="right">-1.417</td>
-<td align="right">-1.417</td>
-</tr>
-<tr class="even">
-<td align="right">2</td>
-<td align="right">-1.404</td>
-<td align="right">0.206</td>
-<td align="right">-1.404</td>
-</tr>
-<tr class="odd">
-<td align="right">3</td>
-<td align="right">-1.375</td>
-<td align="right">1.435</td>
-<td align="right">-20.000</td>
-</tr>
-</tbody>
-</table>
-<p>When final futility is skipped but final harm remains active, the
-lower-tail stopping partition changes. The joint calibration can
-therefore change an earlier harm bound even though <code>testHarm</code>
-itself was not changed. This is expected when harm monitoring is
-genuinely intended at the final analysis.</p>
+<span id="cb6-40"><a href="#cb6-40" tabindex="-1"></a>harm_comparison <span class="sc">|&gt;</span></span>
+<span id="cb6-41"><a href="#cb6-41" tabindex="-1"></a>  <span class="fu">lt</span>() <span class="sc">|&gt;</span></span>
+<span id="cb6-42"><a href="#cb6-42" tabindex="-1"></a>  <span class="fu">lt_format</span>(<span class="at">columns =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">decimals =</span> <span class="dv">3</span>) <span class="sc">|&gt;</span></span>
+<span id="cb6-43"><a href="#cb6-43" tabindex="-1"></a>  <span class="fu">lt_header</span>(<span class="st">&quot;Harm bounds by final analysis testing schedule&quot;</span>)</span></code></pre></div>
+<script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
+{
+  "data": {
+    "Analysis": [1, 2, 3],
+    "All lower bounds active": [-1.41708104794145, -1.40356684836874, -1.3748776496807],
+    "Final harm only": [-1.41708104794145, -1.40356684836874, -1.3748776496807],
+    "Both final lower bounds skipped": [-1.41708104794145, -1.40356684836874, -Infinity]
+  },
+  "ops": [
+    {
+      "type": "fmt_number",
+      "columns": ["All lower bounds active", "Final harm only", "Both final lower bounds skipped"],
+      "decimals": 3
+    }
+  ],
+  "header": {
+    "title": "Harm bounds by final analysis testing schedule"
+  }
+}
+})</script>
+<p>Skipping final futility changes the actual lower tail stopping
+partition, but does not reallocate harm spending among survivors of
+futility monitoring. At fixed information fractions, spending times,
+efficacy boundaries, and inactive caps, changing futility testing alone
+leaves harm boundaries unchanged. Re-sizing a design, an active cap, or
+re-calibrating binding efficacy bounds can still change the boundaries
+indirectly.</p>
 <p>If neither futility nor harm will be assessed at the final analysis,
 specify both schedules explicitly:</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>testLower <span class="ot">=</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">FALSE</span>)</span>
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>testHarm <span class="ot">=</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">TRUE</span>, <span class="cn">FALSE</span>)</span></code></pre></div>
-<p>Matching these schedules leaves the earlier harm bounds unchanged
-relative to the design with all lower bounds active. Conversely, retain
-<code>testHarm = c(TRUE, TRUE, TRUE)</code> when a final harm assessment
-is intended and interpret the recalibrated harm bounds as part of that
-testing strategy.</p>
+<p>Conversely, retain <code>testHarm = c(TRUE, TRUE, TRUE)</code> when a
+final harm assessment is intended and interpret its actual stopping
+probability separately from the harm spending target. See the
+<code>HarmBound</code> vignette for a worked comparison.</p>
 </div>
 </div>
 <div id="example-4-combining-selective-efficacy-and-futility" class="section level2">
@@ -2262,525 +563,17 @@ IA1 and efficacy-only at IA2:</p>
 <span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">testUpper =</span> <span class="fu">c</span>(<span class="cn">FALSE</span>, <span class="cn">TRUE</span>, <span class="cn">TRUE</span>),</span>
 <span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  <span class="at">testLower =</span> <span class="fu">c</span>(<span class="cn">TRUE</span>, <span class="cn">FALSE</span>, <span class="cn">FALSE</span>)</span>
 <span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>)))</span>
-<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="fu">gsBoundSummary</span>(x5, <span class="at">exclude =</span> <span class="cn">NULL</span>) <span class="sc">|&gt;</span> gt<span class="sc">::</span><span class="fu">gt</span>()</span></code></pre></div>
-<div id="qmkrgyutja" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-<style>#qmkrgyutja table {
-font-family: system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
--webkit-font-smoothing: antialiased;
--moz-osx-font-smoothing: grayscale;
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a><span class="fu">gsBoundSummary</span>(x5, <span class="at">exclude =</span> <span class="cn">NULL</span>) <span class="sc">|&gt;</span> <span class="fu">lt</span>()</span></code></pre></div>
+<script>((window.LT=window.LT||{}).q=window.LT.q||[]).push({s:document.currentScript,d:
+{
+  "data": {
+    "Analysis": ["IA 1: 40%", "N: 616", "Events: 151", "Month: 15", "", "", "", "", "", "", "IA 2: 70%", "N: 690", "Events: 265", "Month: 20", "", "", "", "", "", "", "Final", "N: 690", "Events: 378", "Month: 36", "", "", ""],
+    "Value": ["Z", "p (1-sided)", "~HR at bound", "Spending", "B-value", "CP", "CP H1", "PP", "P(Cross) if HR=1", "P(Cross) if HR=0.7", "Z", "p (1-sided)", "~HR at bound", "Spending", "B-value", "CP", "CP H1", "PP", "P(Cross) if HR=1", "P(Cross) if HR=0.7", "Z", "p (1-sided)", "~HR at bound", "Spending", "B-value", "P(Cross) if HR=1", "P(Cross) if HR=0.7"],
+    "Efficacy": [null, null, null, null, null, null, null, null, null, null, 2.438, 0.0074, 0.7408, 0.0074, 2.0398, 0.9524, 0.9756, 0.9181, 0.0073, 0.6738, 1.9999, 0.0228, 0.8139, 0.0176, 1.9999, 0.0222, 0.9],
+    "Futility": [0.5659, 0.2857, 0.912, 0.0522, 0.3579, 0.0778, 0.7144, 0.1851, 0.7143, 0.0522, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null]
+  }
 }
-#qmkrgyutja thead, #qmkrgyutja tbody, #qmkrgyutja tfoot, #qmkrgyutja tr, #qmkrgyutja td, #qmkrgyutja th {
-border-style: none;
-}
-#qmkrgyutja p {
-margin: 0;
-padding: 0;
-}
-#qmkrgyutja .gt_table {
-display: table;
-border-collapse: collapse;
-line-height: normal;
-margin-left: auto;
-margin-right: auto;
-color: #333333;
-font-size: 16px;
-font-weight: normal;
-font-style: normal;
-background-color: #FFFFFF;
-width: auto;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #A8A8A8;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #A8A8A8;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-}
-#qmkrgyutja .gt_caption {
-padding-top: 4px;
-padding-bottom: 4px;
-}
-#qmkrgyutja .gt_title {
-color: #333333;
-font-size: 125%;
-font-weight: initial;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-color: #FFFFFF;
-border-bottom-width: 0;
-}
-#qmkrgyutja .gt_subtitle {
-color: #333333;
-font-size: 85%;
-font-weight: initial;
-padding-top: 3px;
-padding-bottom: 5px;
-padding-left: 5px;
-padding-right: 5px;
-border-top-color: #FFFFFF;
-border-top-width: 0;
-}
-#qmkrgyutja .gt_heading {
-background-color: #FFFFFF;
-text-align: center;
-border-bottom-color: #FFFFFF;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-}
-#qmkrgyutja .gt_bottom_border {
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#qmkrgyutja .gt_col_headings {
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-}
-#qmkrgyutja .gt_col_heading {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: normal;
-text-transform: inherit;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: bottom;
-padding-top: 5px;
-padding-bottom: 6px;
-padding-left: 5px;
-padding-right: 5px;
-overflow-x: hidden;
-}
-#qmkrgyutja .gt_column_spanner_outer {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: normal;
-text-transform: inherit;
-padding-top: 0;
-padding-bottom: 0;
-padding-left: 4px;
-padding-right: 4px;
-}
-#qmkrgyutja .gt_column_spanner_outer:first-child {
-padding-left: 0;
-}
-#qmkrgyutja .gt_column_spanner_outer:last-child {
-padding-right: 0;
-}
-#qmkrgyutja .gt_column_spanner {
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-vertical-align: bottom;
-padding-top: 5px;
-padding-bottom: 5px;
-overflow-x: hidden;
-display: inline-block;
-width: 100%;
-}
-#qmkrgyutja .gt_spanner_row {
-border-bottom-style: hidden;
-}
-#qmkrgyutja .gt_group_heading {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: middle;
-text-align: left;
-}
-#qmkrgyutja .gt_empty_group_heading {
-padding: 0.5px;
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-vertical-align: middle;
-}
-#qmkrgyutja .gt_from_md > :first-child {
-margin-top: 0;
-}
-#qmkrgyutja .gt_from_md > :last-child {
-margin-bottom: 0;
-}
-#qmkrgyutja .gt_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-margin: 10px;
-border-top-style: solid;
-border-top-width: 1px;
-border-top-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 1px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 1px;
-border-right-color: #D3D3D3;
-vertical-align: middle;
-overflow-x: hidden;
-}
-#qmkrgyutja .gt_stub {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-right-style: solid;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-padding-left: 5px;
-padding-right: 5px;
-}
-#qmkrgyutja .gt_stub_row_group {
-color: #333333;
-background-color: #FFFFFF;
-font-size: 100%;
-font-weight: initial;
-text-transform: inherit;
-border-right-style: solid;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-padding-left: 5px;
-padding-right: 5px;
-vertical-align: top;
-}
-#qmkrgyutja .gt_row_group_first td {
-border-top-width: 2px;
-}
-#qmkrgyutja .gt_row_group_first th {
-border-top-width: 2px;
-}
-#qmkrgyutja .gt_summary_row {
-color: #333333;
-background-color: #FFFFFF;
-text-transform: inherit;
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#qmkrgyutja .gt_first_summary_row {
-border-top-style: solid;
-border-top-color: #D3D3D3;
-}
-#qmkrgyutja .gt_first_summary_row.thick {
-border-top-width: 2px;
-}
-#qmkrgyutja .gt_last_summary_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#qmkrgyutja .gt_grand_summary_row {
-color: #333333;
-background-color: #FFFFFF;
-text-transform: inherit;
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#qmkrgyutja .gt_first_grand_summary_row {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-top-style: double;
-border-top-width: 6px;
-border-top-color: #D3D3D3;
-}
-#qmkrgyutja .gt_last_grand_summary_row_top {
-padding-top: 8px;
-padding-bottom: 8px;
-padding-left: 5px;
-padding-right: 5px;
-border-bottom-style: double;
-border-bottom-width: 6px;
-border-bottom-color: #D3D3D3;
-}
-#qmkrgyutja .gt_striped {
-background-color: rgba(128, 128, 128, 0.05);
-}
-#qmkrgyutja .gt_table_body {
-border-top-style: solid;
-border-top-width: 2px;
-border-top-color: #D3D3D3;
-border-bottom-style: solid;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-}
-#qmkrgyutja .gt_footnotes {
-color: #333333;
-background-color: #FFFFFF;
-border-bottom-style: none;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-}
-#qmkrgyutja .gt_footnote {
-margin: 0px;
-font-size: 90%;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#qmkrgyutja .gt_sourcenotes {
-color: #333333;
-background-color: #FFFFFF;
-border-bottom-style: none;
-border-bottom-width: 2px;
-border-bottom-color: #D3D3D3;
-border-left-style: none;
-border-left-width: 2px;
-border-left-color: #D3D3D3;
-border-right-style: none;
-border-right-width: 2px;
-border-right-color: #D3D3D3;
-}
-#qmkrgyutja .gt_sourcenote {
-font-size: 90%;
-padding-top: 4px;
-padding-bottom: 4px;
-padding-left: 5px;
-padding-right: 5px;
-}
-#qmkrgyutja .gt_left {
-text-align: left;
-}
-#qmkrgyutja .gt_center {
-text-align: center;
-}
-#qmkrgyutja .gt_right {
-text-align: right;
-font-variant-numeric: tabular-nums;
-}
-#qmkrgyutja .gt_font_normal {
-font-weight: normal;
-}
-#qmkrgyutja .gt_font_bold {
-font-weight: bold;
-}
-#qmkrgyutja .gt_font_italic {
-font-style: italic;
-}
-#qmkrgyutja .gt_super {
-font-size: 65%;
-}
-#qmkrgyutja .gt_footnote_marks {
-font-size: 75%;
-vertical-align: 0.4em;
-position: initial;
-}
-#qmkrgyutja .gt_asterisk {
-font-size: 100%;
-vertical-align: 0;
-}
-#qmkrgyutja .gt_indent_1 {
-text-indent: 5px;
-}
-#qmkrgyutja .gt_indent_2 {
-text-indent: 10px;
-}
-#qmkrgyutja .gt_indent_3 {
-text-indent: 15px;
-}
-#qmkrgyutja .gt_indent_4 {
-text-indent: 20px;
-}
-#qmkrgyutja .gt_indent_5 {
-text-indent: 25px;
-}
-#qmkrgyutja .katex-display {
-display: inline-flex !important;
-margin-bottom: 0.75em !important;
-}
-#qmkrgyutja div.Reactable > div.rt-table > div.rt-thead > div.rt-tr.rt-tr-group-header > div.rt-th-group:after {
-height: 0px !important;
-}
-</style>
-<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
-  <thead>
-    <tr class="gt_col_headings">
-      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Analysis">Analysis</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Value">Value</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Efficacy">Efficacy</th>
-      <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Futility">Futility</th>
-    </tr>
-  </thead>
-  <tbody class="gt_table_body">
-    <tr><td headers="Analysis" class="gt_row gt_left">IA 1: 40%</td>
-<td headers="Value" class="gt_row gt_left">Z</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.5659</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">N: 616</td>
-<td headers="Value" class="gt_row gt_left">p (1-sided)</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.2857</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Events: 151</td>
-<td headers="Value" class="gt_row gt_left">~HR at bound</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.9120</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Month: 15</td>
-<td headers="Value" class="gt_row gt_left">Spending</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0522</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">B-value</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.3579</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0778</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP H1</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.7144</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">PP</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.1851</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=1</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.7143</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=0.7</td>
-<td headers="Efficacy" class="gt_row gt_right">NA</td>
-<td headers="Futility" class="gt_row gt_right">0.0522</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">IA 2: 70%</td>
-<td headers="Value" class="gt_row gt_left">Z</td>
-<td headers="Efficacy" class="gt_row gt_right">2.4380</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">N: 690</td>
-<td headers="Value" class="gt_row gt_left">p (1-sided)</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0074</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Events: 265</td>
-<td headers="Value" class="gt_row gt_left">~HR at bound</td>
-<td headers="Efficacy" class="gt_row gt_right">0.7408</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Month: 20</td>
-<td headers="Value" class="gt_row gt_left">Spending</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0074</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">B-value</td>
-<td headers="Efficacy" class="gt_row gt_right">2.0398</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9524</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">CP H1</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9756</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">PP</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9181</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=1</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0073</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=0.7</td>
-<td headers="Efficacy" class="gt_row gt_right">0.6738</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Final</td>
-<td headers="Value" class="gt_row gt_left">Z</td>
-<td headers="Efficacy" class="gt_row gt_right">1.9999</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">N: 690</td>
-<td headers="Value" class="gt_row gt_left">p (1-sided)</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0228</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Events: 378</td>
-<td headers="Value" class="gt_row gt_left">~HR at bound</td>
-<td headers="Efficacy" class="gt_row gt_right">0.8139</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left">Month: 36</td>
-<td headers="Value" class="gt_row gt_left">Spending</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0176</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">B-value</td>
-<td headers="Efficacy" class="gt_row gt_right">1.9999</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=1</td>
-<td headers="Efficacy" class="gt_row gt_right">0.0222</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-    <tr><td headers="Analysis" class="gt_row gt_left"></td>
-<td headers="Value" class="gt_row gt_left">P(Cross) if HR=0.7</td>
-<td headers="Efficacy" class="gt_row gt_right">0.9000</td>
-<td headers="Futility" class="gt_row gt_right">NA</td></tr>
-  </tbody>
-  
-</table>
-</div>
+})</script>
 <p>Note the <code>NA</code> values: efficacy is <code>NA</code> at IA1,
 and futility is <code>NA</code> at IA2 and the final analysis.</p>
 </div>
@@ -2837,8 +630,8 @@ analysis.</li>
 <p>These can be inspected programmatically for downstream analyses or
 reporting. For <code>gsSurv()</code> and <code>gsSurvCalendar()</code>
 objects, <code>x$call</code> records the original call and
-<code>x$inputs</code> retains evaluated survival-model inputs plus the
-applicable testing-schedule arguments. The normalized logical vectors
+<code>x$inputs</code> retains evaluated survival model inputs plus the
+applicable testing schedule arguments. The normalized logical vectors
 above remain the authoritative schedule used in calculations and
 summaries.</p>
 </div>
@@ -2940,10 +733,10 @@ efficacy or lower analyses do not leave the design over-powered.</p>
 levels, every efficacy column retains the original
 <code>testUpper</code> schedule. An efficacy look that was not planned
 is not reintroduced merely because another alpha level is displayed.
-Alternate-alpha summaries are available for the one-sided or non-binding
+Alternate alpha summaries are available for the one-sided or non-binding
 test types 1, 4, 6, and 8. They are intentionally not offered for
 binding types 2, 3, 5, or 7, which are outside the Maurer–Bretz
-non-binding multiple-testing framework.</p>
+non-binding multiple testing framework.</p>
 </div>
 </div>
 

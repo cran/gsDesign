@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+
+
+<title>Calibrating spending to effects at interim bounds</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+max-width: 700px;
+margin: 1.5em auto;
+padding: 0 1em;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+font-size: 90%;
+}
+pre {
+padding: 10px;
+white-space: pre-wrap;
+}
+.lt-table {
+min-width: 70%;
+}
+
+.lt-table tbody td,
+.lt-table tbody th {
+padding-top: 2px;
+padding-bottom: 2px;
+line-height: 1.15;
+}
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Calibrating spending to effects at interim
+bounds</h1>
+
+
+
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(gsDesign)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span></code></pre></div>
+<div id="specify-an-effect-retain-a-spending-function" class="section level2">
+<h2>Specify an effect; retain a spending function</h2>
+<p><strong>gsEffectSpending()</strong> selects spending parameters so
+that approximate observed treatment effects at specified interim
+efficacy, futility or harm bounds match natural scale targets. A single
+function supports one boundary or a joint fit. It builds on the
+established gsDesign boundary and probability calculations.</p>
+<p>This answers a different question from CP, PP or conditional
+assurance: “What observed treatment effect should correspond to this
+stopping boundary?” The result still specifies spending functions,
+rather than only isolated boundary values. Planned power and nominal
+error budgets are retained by recalculating information. Maximum sample
+size may therefore change.</p>
+<p>Effects at bounds are normal theory approximations, not bias-adjusted
+sequential estimates. The candidate’s information must be used in each
+transformation. A target cannot generally be converted to a fixed Z
+boundary once, using the original sample size.</p>
+</div>
+<div id="joint-efficacy-futility-and-harm-targets-for-normal-means" class="section level2">
+<h2>Joint efficacy, futility and harm targets for normal means</h2>
+<p>Consider equal allocation, a common standard deviation of 1, and an
+alternative mean difference of 0.2. Positive differences favor the
+experimental treatment. Information fractions are 0.4 and 0.75, with 90%
+power and nonbinding futility/harm (test type 8).</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a>n_fixed <span class="ot">&lt;-</span> <span class="fu">nNormal</span>(<span class="at">delta1 =</span> <span class="fl">.2</span>, <span class="at">sd =</span> <span class="dv">1</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">gsDesign</span>(</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>, <span class="at">test.type =</span> <span class="dv">8</span>, <span class="at">n.fix =</span> n_fixed, <span class="at">delta1 =</span> <span class="fl">.2</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>  <span class="at">timing =</span> <span class="fu">c</span>(<span class="fl">.4</span>, <span class="fl">.75</span>), <span class="at">sfu =</span> sfHSD, <span class="at">sfupar =</span> <span class="dv">0</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>  <span class="at">sfl =</span> sfHSD, <span class="at">sflpar =</span> <span class="dv">0</span>, <span class="at">sfharm =</span> sfHSD, <span class="at">sfharmparam =</span> <span class="dv">0</span>,</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>  <span class="at">astar =</span> <span class="fl">.05</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>)</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>n_fixed</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="co">#&gt; [1] 1050.742</span></span></code></pre></div>
+<p>The following targets were chosen near a known feasible configuration
+to illustrate joint calibration, not as clinical recommendations.
+Specify them directly as differences in means, not as Z values or
+standardized effects.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">gsEffectSpending</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>  x,</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="at">target_effect =</span> <span class="fu">c</span>(<span class="fl">.185346</span>, <span class="fl">.064696</span>, <span class="sc">-</span><span class="fl">.161755</span>),</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="at">i =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  <span class="at">bound =</span> <span class="fu">c</span>(<span class="st">&quot;efficacy&quot;</span>, <span class="st">&quot;futility&quot;</span>, <span class="st">&quot;harm&quot;</span>),</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>  <span class="at">spending =</span> <span class="fu">list</span>(<span class="at">efficacy =</span> sfHSD, <span class="at">futility =</span> sfHSD, <span class="at">harm =</span> sfHSD),</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>  <span class="at">effect =</span> <span class="fu">list</span>(<span class="at">endpoint =</span> <span class="st">&quot;mean_difference&quot;</span>),</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>  <span class="at">control =</span> <span class="fu">list</span>(<span class="at">effect_tol =</span> <span class="dv">1</span>e<span class="sc">-</span><span class="dv">5</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>)</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(fit<span class="sc">$</span>effectSpending<span class="sc">$</span>targets, <span class="at">digits =</span> <span class="dv">6</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">bound</th>
+<th align="right">i</th>
+<th align="right">target_effect</th>
+<th align="right">achieved_effect</th>
+<th align="right">residual</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">efficacy</td>
+<td align="right">1</td>
+<td align="right">0.185346</td>
+<td align="right">0.185346</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">futility</td>
+<td align="right">1</td>
+<td align="right">0.064696</td>
+<td align="right">0.064696</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">harm</td>
+<td align="right">1</td>
+<td align="right">-0.161755</td>
+<td align="right">-0.161755</td>
+<td align="right">0</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>fit<span class="sc">$</span>effectSpending<span class="sc">$</span>free_parameters</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a><span class="co">#&gt; $efficacy</span></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="co">#&gt; [1] 0.9999656</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a><span class="co">#&gt; $futility</span></span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a><span class="co">#&gt; [1] 1</span></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt; $harm</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a><span class="co">#&gt; [1] 1.000016</span></span></code></pre></div>
+<p>Efficacy requires evidence of benefit; futility stops for an
+insufficiently promising result; harm is further in the unfavorable
+direction. These are three targets on the <strong>same endpoint
+scale</strong>. Their numerical values and clinical interpretation must
+be assessed together.</p>
+<p>Fitting one boundary and then another need not preserve the first
+match: information and boundaries are coupled. The joint fit checks all
+requested effects simultaneously.</p>
+<div id="independent-reconstruction-and-verification" class="section level3">
+<h3>Independent reconstruction and verification</h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>replay <span class="ot">&lt;-</span> <span class="fu">do.call</span>(gsDesign, fit<span class="sc">$</span>effectSpending<span class="sc">$</span>replay)</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>achieved <span class="ot">&lt;-</span> <span class="fu">gsDelta</span>(</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="fu">c</span>(replay<span class="sc">$</span>upper<span class="sc">$</span>bound[<span class="dv">1</span>], replay<span class="sc">$</span>lower<span class="sc">$</span>bound[<span class="dv">1</span>], replay<span class="sc">$</span>harm<span class="sc">$</span>bound[<span class="dv">1</span>]),</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="at">i =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>), <span class="at">x =</span> replay</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>)</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">max</span>(<span class="fu">abs</span>(achieved <span class="sc">-</span> fit<span class="sc">$</span>effectSpending<span class="sc">$</span>targets<span class="sc">$</span>target_effect)) <span class="sc">&lt;</span> <span class="dv">1</span>e<span class="sc">-</span><span class="dv">5</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>p <span class="ot">&lt;-</span> <span class="fu">gsProbability</span>(<span class="at">d =</span> replay, <span class="at">theta =</span> <span class="fu">c</span>(<span class="dv">0</span>, replay<span class="sc">$</span>delta))</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>  <span class="at">Quantity =</span> <span class="fu">c</span>(<span class="st">&quot;Fixed design N&quot;</span>, <span class="st">&quot;Reference maximum N&quot;</span>, <span class="st">&quot;Fitted maximum N&quot;</span>,</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a>               <span class="st">&quot;Inflation over fixed design (%)&quot;</span>, <span class="st">&quot;Actual type I error&quot;</span>,</span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a>               <span class="st">&quot;Power at planned alternative&quot;</span>),</span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>  <span class="at">Value =</span> <span class="fu">c</span>(n_fixed, <span class="fu">tail</span>(x<span class="sc">$</span>n.I, <span class="dv">1</span>), <span class="fu">tail</span>(replay<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>            <span class="dv">100</span> <span class="sc">*</span> (<span class="fu">tail</span>(replay<span class="sc">$</span>n.I, <span class="dv">1</span>) <span class="sc">/</span> n_fixed <span class="sc">-</span> <span class="dv">1</span>),</span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>            <span class="fu">sum</span>(p<span class="sc">$</span>upper<span class="sc">$</span>prob[, <span class="dv">1</span>]), <span class="fu">sum</span>(p<span class="sc">$</span>upper<span class="sc">$</span>prob[, <span class="dv">2</span>]))</span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>), <span class="at">digits =</span> <span class="dv">4</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">Quantity</th>
+<th align="right">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Fixed design N</td>
+<td align="right">1050.7423</td>
+</tr>
+<tr class="even">
+<td align="left">Reference maximum N</td>
+<td align="right">1321.2665</td>
+</tr>
+<tr class="odd">
+<td align="left">Fitted maximum N</td>
+<td align="right">1441.1783</td>
+</tr>
+<tr class="even">
+<td align="left">Inflation over fixed design (%)</td>
+<td align="right">37.1581</td>
+</tr>
+<tr class="odd">
+<td align="left">Actual type I error</td>
+<td align="right">0.0225</td>
+</tr>
+<tr class="even">
+<td align="left">Power at planned alternative</td>
+<td align="right">0.9000</td>
+</tr>
+</tbody>
+</table>
+<p>Actual type I error with lower stopping enforced can differ from the
+nominal efficacy budget. Check the design’s binding/nonbinding
+conventions, not merely its stored alpha. A successful effect match also
+does not establish that its sample size inflation is acceptable; a
+practical limit such as 20% over a fixed design may be part of design
+selection.</p>
+<p>Sample sizes here are continuous planning values. After rounding,
+recheck effects and operating characteristics.</p>
+</div>
+<div id="all-bounds-not-only-the-targeted-interim" class="section level3">
+<h3>All bounds, not only the targeted interim</h3>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>bounds <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="fu">seq_len</span>(replay<span class="sc">$</span>k), <span class="at">N =</span> replay<span class="sc">$</span>n.I,</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="at">Efficacy_effect =</span> <span class="fu">gsDelta</span>(replay<span class="sc">$</span>upper<span class="sc">$</span>bound, <span class="fu">seq_len</span>(replay<span class="sc">$</span>k), replay),</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="at">Futility_effect =</span> <span class="fu">gsDelta</span>(replay<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="fu">seq_len</span>(replay<span class="sc">$</span>k), replay),</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  <span class="at">Harm_effect =</span> <span class="fu">gsDelta</span>(replay<span class="sc">$</span>harm<span class="sc">$</span>bound, <span class="fu">seq_len</span>(replay<span class="sc">$</span>k), replay)</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>)</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(bounds, <span class="at">digits =</span> <span class="dv">4</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="right">Analysis</th>
+<th align="right">N</th>
+<th align="right">Efficacy_effect</th>
+<th align="right">Futility_effect</th>
+<th align="right">Harm_effect</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="right">1</td>
+<td align="right">576.4713</td>
+<td align="right">0.1853</td>
+<td align="right">0.0647</td>
+<td align="right">-0.1618</td>
+</tr>
+<tr class="even">
+<td align="right">2</td>
+<td align="right">1080.8837</td>
+<td align="right">0.1380</td>
+<td align="right">0.1037</td>
+<td align="right">-0.1194</td>
+</tr>
+<tr class="odd">
+<td align="right">3</td>
+<td align="right">1441.1783</td>
+<td align="right">0.1231</td>
+<td align="right">0.1231</td>
+<td align="right">-0.1063</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">gsBoundSummary</span>(replay, <span class="at">exclude =</span> <span class="st">&quot;B-value&quot;</span>, <span class="at">digits =</span> <span class="dv">4</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="co">#&gt;   Analysis                              Value    Harm Futility Efficacy</span></span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a><span class="co">#&gt;  IA 1: 40%                                  Z -1.9419   0.7767   2.2251</span></span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a><span class="co">#&gt;     N: 577                        p (1-sided)  0.9739   0.2187   0.0130</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a><span class="co">#&gt;                               ~delta at bound -0.1618   0.0647   0.1853</span></span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a><span class="co">#&gt;                                      Spending  0.0261   0.0522   0.0130</span></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="co">#&gt;                                            CP  0.0000   0.0724   0.9473</span></span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt;                                         CP H1  0.0071   0.6380   0.9654</span></span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a><span class="co">#&gt;                                            PP  0.0000   0.1656   0.8585</span></span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="co">#&gt;                           P(Cross) if delta=0  0.0261   0.7552   0.0130</span></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co">#&gt;                         P(Cross) if delta=0.2  0.0000   0.0521   0.5698</span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="co">#&gt;              P(Cross, no futility) if delta=0  0.0261       NA       NA</span></span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="co">#&gt;            P(Cross, no futility) if delta=0.2  0.0000       NA       NA</span></span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="co">#&gt;  IA 2: 75%                                  Z -1.9622   1.7051   2.2688</span></span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a><span class="co">#&gt;    N: 1081                        p (1-sided)  0.9751   0.0441   0.0116</span></span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a><span class="co">#&gt;                               ~delta at bound -0.1194   0.1037   0.1380</span></span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a><span class="co">#&gt;                                      Spending  0.0157   0.0313   0.0078</span></span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a><span class="co">#&gt;                                            CP  0.0000   0.2315   0.7150</span></span>
+<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a><span class="co">#&gt;                                         CP H1  0.0000   0.5714   0.8762</span></span>
+<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a><span class="co">#&gt;                                            PP  0.0000   0.2622   0.6877</span></span>
+<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a><span class="co">#&gt;                           P(Cross) if delta=0  0.0261   0.9310   0.0202</span></span>
+<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a><span class="co">#&gt;                         P(Cross) if delta=0.2  0.0000   0.0835   0.8480</span></span>
+<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a><span class="co">#&gt;              P(Cross, no futility) if delta=0  0.0417       NA       NA</span></span>
+<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a><span class="co">#&gt;            P(Cross, no futility) if delta=0.2  0.0000       NA       NA</span></span>
+<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a><span class="co">#&gt;      Final                                  Z -2.0185   2.3358   2.3358</span></span>
+<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a><span class="co">#&gt;    N: 1442                        p (1-sided)  0.9782   0.0098   0.0098</span></span>
+<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a><span class="co">#&gt;                               ~delta at bound -0.1063   0.1231   0.1231</span></span>
+<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a><span class="co">#&gt;                                      Spending  0.0083   0.0165   0.0041</span></span>
+<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a><span class="co">#&gt;                           P(Cross) if delta=0  0.0261   0.9514   0.0225</span></span>
+<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a><span class="co">#&gt;                         P(Cross) if delta=0.2  0.0000   0.1000   0.9000</span></span>
+<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a><span class="co">#&gt;              P(Cross, no futility) if delta=0  0.0500       NA       NA</span></span>
+<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a><span class="co">#&gt;            P(Cross, no futility) if delta=0.2  0.0000       NA       NA</span></span>
+<span id="cb7-33"><a href="#cb7-33" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb7-34"><a href="#cb7-34" tabindex="-1"></a><span class="co">#&gt; No-futility rows give harm crossing probabilities ignoring futility</span></span>
+<span id="cb7-35"><a href="#cb7-35" tabindex="-1"></a><span class="co">#&gt; stopping, retaining earlier harm and efficacy stops. They are not actual</span></span>
+<span id="cb7-36"><a href="#cb7-36" tabindex="-1"></a><span class="co">#&gt; stopping probabilities and must not be added to other boundary</span></span>
+<span id="cb7-37"><a href="#cb7-37" tabindex="-1"></a><span class="co">#&gt; probabilities.</span></span></code></pre></div>
+<p>CP, CP H1 and PP in the summary give additional perspectives on these
+boundaries; none was directly targeted. The default PP prior is the
+broad normal prior used by gsBoundSummary(), centered halfway between
+the null and planned alternative on the standardized effect scale.</p>
+</div>
+</div>
+<div id="compare-the-fitted-spending-shapes" class="section level2">
+<h2>Compare the fitted spending shapes</h2>
+<p>The three spending budgets have different interpretations and totals.
+The graph uses fractions of each budget to compare
+<strong>shape</strong>, not to imply that alpha, beta and harm
+probabilities are interchangeable.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>times <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">1</span>, <span class="at">length.out =</span> <span class="dv">201</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>slots <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">efficacy =</span> <span class="st">&quot;upper&quot;</span>, <span class="at">futility =</span> <span class="st">&quot;lower&quot;</span>, <span class="at">harm =</span> <span class="st">&quot;harm&quot;</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>budget <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">efficacy =</span> replay<span class="sc">$</span>alpha, <span class="at">futility =</span> replay<span class="sc">$</span>beta, <span class="at">harm =</span> replay<span class="sc">$</span>astar)</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>curves <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">names</span>(slots), <span class="cf">function</span>(b) {</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  s <span class="ot">&lt;-</span> replay[[slots[[b]]]]</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">Time =</span> times,</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>             <span class="at">Fraction =</span> s<span class="sc">$</span><span class="fu">sf</span>(budget[b], times, s<span class="sc">$</span>param)<span class="sc">$</span>spend <span class="sc">/</span> budget[b],</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>             <span class="at">Boundary =</span> b)</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>}))</span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a><span class="fu">ggplot</span>(curves, <span class="fu">aes</span>(Time, Fraction, <span class="at">colour =</span> Boundary, <span class="at">linetype =</span> Boundary)) <span class="sc">+</span></span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">.9</span>) <span class="sc">+</span></span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="fu">c</span>(<span class="fl">.4</span>, <span class="fl">.75</span>), <span class="at">linetype =</span> <span class="dv">3</span>, <span class="at">colour =</span> <span class="st">&quot;grey65&quot;</span>) <span class="sc">+</span></span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">&quot;Information fraction&quot;</span>, <span class="at">y =</span> <span class="st">&quot;Fraction of corresponding spending budget&quot;</span>) <span class="sc">+</span></span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;bottom&quot;</span>)</span></code></pre></div>
+<p><img src="data:image/png;base64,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" alt width="80%" style="display: block; margin: auto;" /></p>
+<p>These illustrative targets are close to the same HSD shape for all
+three boundaries, so the normalized curves nearly coincide. Other
+clinical targets can produce different shapes.</p>
+<p>Spending functions retain their usefulness when information accrues
+at different times or the monitoring plan changes. Preserve spending
+already used and reevaluate the revised design: the original effect
+targets and power are not guaranteed to remain exact. This flexibility
+does not authorize unrestricted refitting after observing unblinded
+results.</p>
+</div>
+<div id="two-parameter-futility-spending-for-a-risk-difference" class="section level2">
+<h2>Two-parameter futility spending for a risk difference</h2>
+<p>For a response endpoint, let the control response probability be 0.1
+and experimental response probability 0.2. The alternative risk
+difference is 0.1. nBinomial() supplies the fixed sample size; delta0
+and delta1 define the natural scale interpretation.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>n_binomial <span class="ot">&lt;-</span> <span class="fu">nBinomial</span>(<span class="at">p1 =</span> <span class="fl">.1</span>, <span class="at">p2 =</span> <span class="fl">.2</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>rd <span class="ot">&lt;-</span> <span class="fu">gsDesign</span>(</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">k =</span> <span class="dv">3</span>, <span class="at">test.type =</span> <span class="dv">4</span>, <span class="at">timing =</span> <span class="fu">c</span>(<span class="fl">.4</span>, <span class="fl">.75</span>),</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">n.fix =</span> n_binomial, <span class="at">delta0 =</span> <span class="dv">0</span>, <span class="at">delta1 =</span> <span class="fl">.1</span>,</span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>  <span class="at">sfl =</span> sfLogistic, <span class="at">sflpar =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>)</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="co"># Use attainable reference effects to demonstrate parameter recovery.</span></span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>rd_targets <span class="ot">&lt;-</span> <span class="fu">gsDelta</span>(rd<span class="sc">$</span>lower<span class="sc">$</span>bound[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>], <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, rd)</span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>rd_fit <span class="ot">&lt;-</span> <span class="fu">gsEffectSpending</span>(</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>  rd, rd_targets, <span class="at">i =</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>, <span class="at">spending =</span> sfLogistic,</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>  <span class="at">effect =</span> <span class="fu">list</span>(<span class="at">endpoint =</span> <span class="st">&quot;risk_difference&quot;</span>),</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>  <span class="at">control =</span> <span class="fu">list</span>(<span class="at">start =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">.1</span>, <span class="fl">1.1</span>))</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>)</span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(rd_fit<span class="sc">$</span>effectSpending<span class="sc">$</span>targets, <span class="at">digits =</span> <span class="dv">5</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">bound</th>
+<th align="right">i</th>
+<th align="right">target_effect</th>
+<th align="right">achieved_effect</th>
+<th align="right">residual</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">futility</td>
+<td align="right">1</td>
+<td align="right">0.02122</td>
+<td align="right">0.02122</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">futility</td>
+<td align="right">2</td>
+<td align="right">0.04724</td>
+<td align="right">0.04724</td>
+<td align="right">0</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="fu">data.frame</span>(</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>  <span class="at">Fixed_N =</span> n_binomial, <span class="at">Maximum_N =</span> <span class="fu">tail</span>(rd_fit<span class="sc">$</span>n.I, <span class="dv">1</span>),</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">Inflation_percent =</span> <span class="dv">100</span> <span class="sc">*</span> (<span class="fu">tail</span>(rd_fit<span class="sc">$</span>n.I, <span class="dv">1</span>) <span class="sc">/</span> n_binomial <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>), <span class="at">digits =</span> <span class="dv">2</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="right">Fixed_N</th>
+<th align="right">Maximum_N</th>
+<th align="right">Inflation_percent</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="right">531.71</td>
+<td align="right">624.73</td>
+<td align="right">17.49</td>
+</tr>
+</tbody>
+</table>
+<p>One target per free parameter is required for each selected family.
+Piecewise linear spending is also supported, with knots fixed at the
+selected spending times. Equal numbers of parameters and targets do not
+prove uniqueness.</p>
+<p>The risk difference mapping is approximate: it does not identify an
+exact observed 2-by-2 table. Invalid risk difference targets are
+rejected, and out-of-range achieved approximations are not silently
+clipped.</p>
+</div>
+<div id="hazard-ratios-require-explicit-event-scale-metadata" class="section level2">
+<h2>Hazard ratios require explicit event scale metadata</h2>
+<p>An HR transformation must distinguish event information from patient
+sample size. Here ratio = 2 is experimental/control allocation, the null
+HR is 1.1 and the alternative HR is 0.7. The canonical drift per square
+root of total events is determined by the HR contrast and
+allocation.</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>hr_effect <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">information =</span> <span class="st">&quot;events&quot;</span>, <span class="at">ratio =</span> <span class="dv">2</span>, <span class="at">hr0 =</span> <span class="fl">1.1</span>, <span class="at">hr1 =</span> <span class="fl">.7</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>delta_events <span class="ot">&lt;-</span> <span class="fu">abs</span>(<span class="fu">log</span>(<span class="fl">.7</span> <span class="sc">/</span> <span class="fl">1.1</span>)) <span class="sc">*</span> <span class="fu">sqrt</span>(<span class="dv">2</span>) <span class="sc">/</span> <span class="dv">3</span></span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>hr_reference <span class="ot">&lt;-</span> <span class="fu">gsDesign</span>(<span class="at">k =</span> <span class="dv">3</span>, <span class="at">test.type =</span> <span class="dv">4</span>, <span class="at">delta =</span> delta_events, <span class="at">sflpar =</span> <span class="dv">1</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>hr_for_summary <span class="ot">&lt;-</span> hr_reference</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>hr_for_summary<span class="sc">$</span>hr <span class="ot">&lt;-</span> <span class="fl">.7</span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>hr_for_summary<span class="sc">$</span>hr0 <span class="ot">&lt;-</span> <span class="fl">1.1</span></span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>hr_target <span class="ot">&lt;-</span> <span class="fu">gsHR</span>(hr_reference<span class="sc">$</span>lower<span class="sc">$</span>bound[<span class="dv">1</span>], <span class="dv">1</span>, hr_for_summary, <span class="at">ratio =</span> <span class="dv">2</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a></span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a>hr_fit <span class="ot">&lt;-</span> <span class="fu">gsEffectSpending</span>(</span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a>  hr_reference, hr_target, <span class="at">scale =</span> <span class="st">&quot;hr&quot;</span>, <span class="at">effect =</span> hr_effect,</span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a>  <span class="at">control =</span> <span class="fu">list</span>(<span class="at">start =</span> <span class="dv">0</span>)</span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a>)</span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(hr_fit<span class="sc">$</span>effectSpending<span class="sc">$</span>targets, <span class="at">digits =</span> <span class="dv">5</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="left">bound</th>
+<th align="right">i</th>
+<th align="right">target_effect</th>
+<th align="right">achieved_effect</th>
+<th align="right">residual</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">futility</td>
+<td align="right">1</td>
+<td align="right">1.01308</td>
+<td align="right">1.01308</td>
+<td align="right">0</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>  <span class="at">Analysis =</span> <span class="fu">seq_len</span>(hr_fit<span class="sc">$</span>k), <span class="at">Events =</span> hr_fit<span class="sc">$</span>n.I,</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="at">Futility_HR =</span> <span class="fu">gsHR</span>(hr_fit<span class="sc">$</span>lower<span class="sc">$</span>bound, <span class="fu">seq_len</span>(hr_fit<span class="sc">$</span>k), hr_fit, <span class="at">ratio =</span> <span class="dv">2</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a>) <span class="sc">|&gt;</span> knitr<span class="sc">::</span><span class="fu">kable</span>(<span class="at">digits =</span> <span class="dv">4</span>)</span></code></pre></div>
+<table>
+<thead>
+<tr class="header">
+<th align="right">Analysis</th>
+<th align="right">Events</th>
+<th align="right">Futility_HR</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="right">1</td>
+<td align="right">94.8372</td>
+<td align="right">1.0131</td>
+</tr>
+<tr class="even">
+<td align="right">2</td>
+<td align="right">189.6744</td>
+<td align="right">0.9005</td>
+</tr>
+<tr class="odd">
+<td align="right">3</td>
+<td align="right">284.5115</td>
+<td align="right">0.8555</td>
+</tr>
+</tbody>
+</table>
+<p>The function checks the event scale drift against the supplied HR
+metadata. It also supports an alternative HR above the null; the effect
+direction is explicit, rather than assuming HR below 1 is always the
+favorable direction.</p>
+<p>This example uses a statistical event-driven design.
+<code>gsEffectSpending()</code> also accepts survival objects directly
+and recalculates their enrollment and event summaries. HR calibration
+still requires explicit event scale metadata, which must match the
+survival object’s allocation and hazard ratios. Its chosen survival
+method determines the event count drift.</p>
+<p>For risk ratios, use scale = “rr” with correctly specified
+<strong>log ratio</strong> delta0/delta1 reference metadata, but supply
+target_effect as a ratio.</p>
+</div>
+<div id="diagnostics-and-interpretation" class="section level2">
+<h2>Diagnostics and interpretation</h2>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>fit<span class="sc">$</span>effectSpending[<span class="fu">c</span>(<span class="st">&quot;local_rank&quot;</span>, <span class="st">&quot;locally_identified&quot;</span>, <span class="st">&quot;condition_number&quot;</span>,</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>                     <span class="st">&quot;harm_futility_coincidence&quot;</span>)]</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a><span class="co">#&gt; $local_rank</span></span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a><span class="co">#&gt; [1] 3</span></span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a><span class="co">#&gt; $locally_identified</span></span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a><span class="co">#&gt; [1] TRUE</span></span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a><span class="co">#&gt; $condition_number</span></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a><span class="co">#&gt; [1] 2.234054</span></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a><span class="co">#&gt; $harm_futility_coincidence</span></span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a><span class="co">#&gt; integer(0)</span></span></code></pre></div>
+<p>The numerical Jacobian describes local sensitivity only. A capped
+harm bound may be unchanged when its spending parameter changes, and
+different parameter sets may satisfy the same targets. Rank/conditioning
+diagnostics and harm/futility coincidence help identify such concerns,
+but do not establish global uniqueness.</p>
+<p>The effect tolerance is in natural units, not probability units.
+Failed searches return diagnostic errors, not a certificate of
+mathematical infeasibility. Review clinical relevance, prior-independent
+operating characteristics, sample size, and every boundary before
+choosing a design.</p>
+</div>
+<div id="built-on-established-computational-tools" class="section level2">
+<h2>Built on established computational tools</h2>
+<p>The new interface reuses gsDesign(), spending families, effect at
+bound transformations and joint probability calculations. Its innovation
+is the clinical scale calibration request and coordinated parameter
+search. Tests reconstruct designs and verify their properties using
+these existing tools, including joint targets, ratio direction and
+allocation, and error handling.</p>
+<p>This is the same development principle as the CP/PP and assurance
+methods: rapid AI-assisted development <strong>on top of established
+computational tools</strong>, with independently checkable statistical
+properties. For related methods, see <a href="CPFutilitySpending.html">CP/PP spending</a> and <a href="DragalinFutilitySpending.html">assurance/POS spending</a>.</p>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

@@ -4,6 +4,9 @@ S3method(as_gt,gsBinomialExactTable)
 S3method(as_rtf,gsBinomialExactTable)
 S3method(as_rtf,gsBoundSummary)
 S3method(as_table,gsBinomialExact)
+S3method(lt::lt,gsBinomialExactTable)
+S3method(lt::lt,gsBoundSummary)
+S3method(lt::lt,gsVETable)
 S3method(plot,binomialSPRT)
 S3method(plot,gsBinomialExact)
 S3method(plot,gsDesign)
@@ -21,6 +24,7 @@ S3method(summary,spendfn)
 S3method(xtable,gsDesign)
 S3method(xtable,gsSurv)
 export(Power.ssrCP)
+export(VEtable)
 export(as_gt)
 export(as_rtf)
 export(as_table)
@@ -31,6 +35,7 @@ export(checkRange)
 export(checkScalar)
 export(checkVector)
 export(ciBinomial)
+export(ciBinomialExact)
 export(condPower)
 export(eEvents)
 export(gsBValue)
@@ -39,16 +44,23 @@ export(gsBound)
 export(gsBound1)
 export(gsBoundCP)
 export(gsBoundSummary)
+export(gsCAFutilitySpending)
 export(gsCP)
+export(gsCPBinomialExact)
+export(gsCPFutilitySpending)
 export(gsCPOS)
+export(gsCPOSFutilitySpending)
 export(gsCPz)
 export(gsDelta)
 export(gsDensity)
 export(gsDesign)
+export(gsEffectSpending)
 export(gsHR)
 export(gsPI)
 export(gsPOS)
+export(gsPOSFutilitySpending)
 export(gsPP)
+export(gsPPFutilitySpending)
 export(gsPosterior)
 export(gsProbability)
 export(gsRR)
@@ -58,6 +70,8 @@ export(gsSurvPower)
 export(hrn2z)
 export(hrz2n)
 export(isInteger)
+export(lt)
+export(medianFollowUp)
 export(minMedianFollowUp)
 export(nBinomial)
 export(nBinomial1Sample)
@@ -68,7 +82,13 @@ export(nSurv)
 export(nSurvival)
 export(normalGrid)
 export(plotMinMedianFollowUp)
+export(repeatedCIBinomialExact)
+export(repeatedMedianEstimate)
+export(repeatedMedianEstimateBinomialExact)
 export(repeatedPValueBinomialExact)
+export(sequentialCIBinomialExact)
+export(sequentialMedianEstimate)
+export(sequentialMedianEstimateBinomialExact)
 export(sequentialPValue)
 export(sequentialPValueBinomialExact)
 export(sfBetaDist)
@@ -107,73 +127,77 @@ export(z2Fisher)
 export(z2NC)
 export(z2Z)
 export(zn2hr)
-importFrom(dplyr,filter)
-importFrom(dplyr,group_by)
-importFrom(dplyr,left_join)
-importFrom(dplyr,mutate)
-importFrom(dplyr,reframe)
-importFrom(dplyr,select)
-importFrom(dplyr,summarize)
-importFrom(ggplot2,aes)
-importFrom(ggplot2,geom_abline)
-importFrom(ggplot2,geom_line)
-importFrom(ggplot2,geom_point)
-importFrom(ggplot2,geom_text)
-importFrom(ggplot2,ggplot)
-importFrom(ggplot2,ggtitle)
-importFrom(ggplot2,guide_legend)
-importFrom(ggplot2,guides)
-importFrom(ggplot2,qplot)
-importFrom(ggplot2,scale_color_manual)
-importFrom(ggplot2,scale_colour_manual)
-importFrom(ggplot2,scale_linetype_manual)
-importFrom(ggplot2,scale_x_continuous)
-importFrom(ggplot2,scale_y_continuous)
-importFrom(ggplot2,xlab)
-importFrom(ggplot2,ylab)
-importFrom(graphics,axis)
-importFrom(graphics,legend)
-importFrom(graphics,lines)
-importFrom(graphics,matplot)
-importFrom(graphics,matpoints)
-importFrom(graphics,mtext)
-importFrom(graphics,par)
-importFrom(graphics,plot)
-importFrom(graphics,points)
-importFrom(graphics,strwidth)
-importFrom(graphics,text)
-importFrom(gt,cols_label)
-importFrom(gt,fmt_number)
-importFrom(gt,fmt_percent)
-importFrom(gt,gt)
-importFrom(gt,html)
-importFrom(gt,tab_header)
-importFrom(gt,tab_spanner)
+importFrom(dplyr,
+  filter,
+  group_by,
+  left_join,
+  mutate,
+  reframe,
+  select,
+  summarize
+)
+importFrom(ggplot2,
+  aes,
+  geom_abline,
+  geom_line,
+  geom_point,
+  geom_text,
+  ggplot,
+  ggtitle,
+  guide_legend,
+  guides,
+  qplot,
+  scale_color_manual,
+  scale_colour_manual,
+  scale_linetype_manual,
+  scale_x_continuous,
+  scale_y_continuous,
+  xlab,
+  ylab
+)
+importFrom(graphics,
+  axis,
+  legend,
+  lines,
+  matplot,
+  matpoints,
+  mtext,
+  par,
+  plot,
+  points,
+  strwidth,
+  text
+)
+importFrom(lt,lt)
 importFrom(methods,is)
-importFrom(r2rtf,rtf_body)
-importFrom(r2rtf,rtf_colheader)
-importFrom(r2rtf,rtf_encode)
-importFrom(r2rtf,rtf_footnote)
-importFrom(r2rtf,rtf_title)
-importFrom(r2rtf,write_rtf)
+importFrom(r2rtf,
+  rtf_body,
+  rtf_colheader,
+  rtf_encode,
+  rtf_footnote,
+  rtf_title,
+  write_rtf
+)
 importFrom(rlang,.data)
-importFrom(stats,dnorm)
-importFrom(stats,nlminb)
-importFrom(stats,pbeta)
-importFrom(stats,pbinom)
-importFrom(stats,pcauchy)
-importFrom(stats,pchisq)
-importFrom(stats,pnorm)
-importFrom(stats,pt)
-importFrom(stats,qbinom)
-importFrom(stats,qcauchy)
-importFrom(stats,qchisq)
-importFrom(stats,qnorm)
-importFrom(stats,qt)
-importFrom(stats,rbinom)
-importFrom(stats,reshape)
-importFrom(stats,setNames)
-importFrom(stats,uniroot)
+importFrom(stats,
+  dnorm,
+  nlminb,
+  pbeta,
+  pbinom,
+  pcauchy,
+  pchisq,
+  pnorm,
+  pt,
+  qbinom,
+  qcauchy,
+  qchisq,
+  qnorm,
+  qt,
+  rbinom,
+  reshape,
+  setNames,
+  uniroot
+)
 importFrom(tibble,as_tibble)
 importFrom(tidyr,pivot_longer)
 importFrom(xtable,xtable)

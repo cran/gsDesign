@@ -1,5 +1,15 @@
+## ----cran-check, include = FALSE------------------------
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+
 ## ----include=FALSE--------------------------------------
 library(gsDesign)
+library(lt)
 
 ## ----gssurvpower_quick_start----------------------------
 design <- gsSurv(
@@ -161,7 +171,7 @@ pwr_slow_simple <- gsSurvPower(
 )
 
 
-pwr_slow_simple |> gsBoundSummary()
+pwr_slow_simple |> gsBoundSummary() |> lt()
 
 ## ----timing_slow_enrollment-----------------------------
 pwr_slow <- gsSurvPower(
@@ -322,7 +332,7 @@ cat("Power:          ", round(pwr_a025$power * 100, 1), "%\n\n")
 # Cross-check: gsBoundSummary at the same alternate alpha
 # (only non-binding test.type 1, 4, 6, and 8 are supported)
 cat("=== gsBoundSummary (alpha = 0.025) ===\n")
-print(gsBoundSummary(design_a0125, alpha = 0.025))
+gsBoundSummary(design_a0125, alpha = 0.025) |> lt()
 
 ## ----alpha_binding--------------------------------------
 design3 <- gsSurv(
@@ -364,9 +374,9 @@ pwr_slow_enroll <- gsSurvPower(
 )
 
 cat("Original final expected events:", round(pwr_design$n.I[design$k], 1), "\n")
-cat("Slower-enrollment final events:", round(pwr_slow_enroll$n.I[design$k], 1), "\n")
+cat("Slower enrollment final events:", round(pwr_slow_enroll$n.I[design$k], 1), "\n")
 cat("Original power:", round(pwr_design$power * 100, 1), "%\n")
-cat("Slower-enrollment power:", round(pwr_slow_enroll$power * 100, 1), "%\n")
+cat("Slower enrollment power:", round(pwr_slow_enroll$power * 100, 1), "%\n")
 
 ## ----calendar_spending----------------------------------
 # Information-based spending (default)
@@ -453,7 +463,7 @@ bm_design <- gsSurvCalendar(
 )
 
 summary(bm_design)
-gsBoundSummary(bm_design)
+gsBoundSummary(bm_design) |> lt()
 
 ## ----stratified_power-----------------------------------
 # Control hazard rates by stratum
@@ -477,5 +487,5 @@ pwr_overall <- gsSurvPower(
 )
 
 summary(pwr_overall)
-gsBoundSummary(pwr_overall)
+gsBoundSummary(pwr_overall) |> lt()
 

@@ -1,9 +1,20 @@
+## ----cran-check, include = FALSE------------------------
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+
 ## ----include=FALSE--------------------------------------
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  dev = "svg",
-  fig.ext = "svg",
+  dev = "png",
+  dev.args = list(type = "cairo", antialias = "gray"),
+  dpi = 80,
+  fig.retina = 2,
   fig.width = 7.2916667,
   fig.asp = 0.618,
   fig.align = "center",
@@ -34,7 +45,7 @@ b_power <- gsBinomialExact(
 ## -------------------------------------------------------
 b_power |>
   as_table() |>
-  as_gt()
+  lt()
 
 ## -------------------------------------------------------
 safety_design <- binomialSPRT(p0 = .04, p1 = .1, alpha = .04, beta = .2, minn = 4, maxn = 75)
@@ -53,8 +64,8 @@ safety_power <- gsBinomialExact(
 )
 safety_power |>
   as_table() |>
-  as_gt(
-    theta_label = gt::html("Underlying<br>AE rate"),
+  lt(
+    theta_label = I("Underlying<br>AE rate"),
     prob_decimals = 3,
     bound_label = c("low rate", "high rate")
   )

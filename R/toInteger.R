@@ -47,7 +47,7 @@
 #' same way as the final event count for a \code{gsSurv} object, and its total
 #' sample size \code{n} is rounded according to \code{ratio}.
 #'
-#' For a \code{gsSurv} object, \code{x$n.I} is an event-count schedule.
+#' For a \code{gsSurv} object, \code{x$n.I} is an event count schedule.
 #' \code{toInteger()} rounds the final planned event count (up when
 #' \code{roundUpFinal = TRUE}; otherwise to nearest integer, with a 0.01
 #' tolerance), then derives interim integer event targets from
@@ -56,23 +56,23 @@
 #' recomputed with \code{gsDesign()} at the integer event counts.
 #' For a single-analysis survival design, the fixed efficacy boundary is
 #' retained and its power is recomputed at the integer final event count
-#' without invoking multi-look group-sequential calculations.
+#' without invoking multi-look group sequential calculations.
 #'
 #' Total sample size for a survival design is then updated under a fixed
 #' calendar plan (same enrollment periods, study duration, and minimum
-#' follow-up). Enrollment rates are scaled proportionally to the final-event
+#' follow-up). Enrollment rates are scaled proportionally to the final event
 #' inflation factor and rounded to the nearest allocation multiple
 #' \code{ratio + 1} (or rounded up when \code{roundUpFinal = TRUE}), with
-#' additional allocation-step adjustment only if needed to make the integer
+#' additional allocation step adjustment only if needed to make the integer
 #' final event target achievable.
 #'
-#' If fixed-calendar enrollment-rate inflation cannot make the integer final
+#' If fixed calendar enrollment rate inflation cannot make the integer final
 #' event target feasible, \code{toInteger()} falls back to a variable-duration
 #' solve and issues a warning.
-#' For a complete seasonal exact-binomial monitoring workflow, see
+#' For a complete seasonal exact binomial monitoring workflow, see
 #' \code{vignette("MultiSeasonRareEvents", package = "gsDesign")}.
 #'
-#' Selective-bound settings (\code{testUpper}, \code{testLower}, \code{testHarm},
+#' Selective bound settings (\code{testUpper}, \code{testLower}, \code{testHarm},
 #' and harm spending for \code{test.type} 7 or 8) are carried from the input
 #' design into the internal \code{gsDesign()} recomputation so skipped looks stay
 #' skipped after integer rounding.
@@ -177,7 +177,7 @@ toInteger <- function(x, ratio = x$ratio, roundUpFinal = TRUE) {
     }
   }
   # update bounds and counts from original design
-  # Preserve selective-bound flags and spending (lower may be NULL for test.type 1)
+  # Preserve selective bound flags and spending (lower may be NULL for test.type 1)
   lower_sf <- if (!is.null(x$lower) && is.function(x$lower$sf)) {
     x$lower$sf
   } else {
@@ -234,7 +234,7 @@ toInteger <- function(x, ratio = x$ratio, roundUpFinal = TRUE) {
       alpha = x$alpha, beta = x$beta, astar = x$astar,
       delta = x$delta, delta1 = x$delta1, delta0 = x$delta0, endpoint = x$endpoint,
       sfu = x$upper$sf, sfupar = x$upper$param, sfl = lower_sf, sflpar = lower_par,
-      sfharm = sfharm_arg, sfharmparam = sfharmparam_arg,
+      sfharm = sfharm_arg, sfharmparam = sfharmparam_arg, r = x$r,
       lsTime = x$lsTime, usTime = x$usTime,
       testUpper = test_upper_arg, testLower = test_lower_arg, testHarm = test_harm_arg
     )
@@ -243,7 +243,7 @@ toInteger <- function(x, ratio = x$ratio, roundUpFinal = TRUE) {
   xi$n.I <- counts # ensure these are integers as they became real in gsDesign call
   # Non-binding futility designs have x$test.type either 4 or 6
   if (x$test.type %in% c(4, 6)) {
-    xi$falseposnb <- as.vector(gsprob(0, xi$n.I, rep(-20, xi$k), xi$upper$bound, r = xi$r)$probhi)
+    xi$falseposnb <- as.vector(gsprob(0, xi$n.I, rep(-Inf, xi$k), xi$upper$bound, r = xi$r)$probhi)
   }
   if (inherits(x, "gsSurv") || x$nFixSurv > 0) {
     xi$hr0 <- x$hr0 # H0 hazard ratio
@@ -304,7 +304,7 @@ toInteger <- function(x, ratio = x$ratio, roundUpFinal = TRUE) {
     z <- xx
     if (d_final + .01 < target_events) {
       warning(
-        "toInteger: fixed-calendar enrollment-rate inflation could not achieve the integer final event target; ",
+        "toInteger: fixed calendar enrollment rate inflation could not achieve the integer final event target; ",
         "falling back to variable-duration solve.",
         call. = FALSE
       )

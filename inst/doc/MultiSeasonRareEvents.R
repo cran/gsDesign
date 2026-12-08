@@ -1,3 +1,12 @@
+## ----cran-check, include = FALSE----------------------------------
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+
 ## ----include=FALSE--------------------------------------
 knitr::opts_chunk$set(
   collapse = TRUE,
@@ -14,7 +23,7 @@ options(width = 58)
 
 ## ----message=FALSE, warning=FALSE-----------------------
 library(gsDesign)
-library(gt)
+library(lt)
 library(tibble)
 
 ## -------------------------------------------------------
@@ -62,7 +71,7 @@ S <- season_length_months
 eta <- -log(1 - dropout_6mo) / season_length_months
 
 # Integer conversion can slightly adjust total enrollment so the final integer
-# event target is achievable with the seasonal piecewise event-rate model.
+# event target is achievable with the seasonal piecewise event rate model.
 design_calendar <- gsSurvCalendar(
   test.type = 4,                  # Non-binding lower bound framework
   alpha = alpha,                  # One-sided Type I error
@@ -74,7 +83,7 @@ design_calendar <- gsSurvCalendar(
   sfl = sfHSD,                    # Futility spending function
   sflpar = -2,                    # Futility spending parameter
   lambdaC = lambdaC,              # Control hazard rate per month by period
-  S = S,                          # Event-rate period duration in months
+  S = S,                          # Event rate period duration in months
   hr = hr1,                       # Alternative hypothesis HR
   hr0 = hr0,                      # Null hypothesis HR
   eta = eta,                      # Dropout hazard rate per month
@@ -87,7 +96,7 @@ design_calendar <- gsSurvCalendar(
   toInteger() |>
   suppressWarnings()
 
-gsBoundSummary(design_calendar)
+gsBoundSummary(design_calendar) |> lt()
 
 planned_final_events <- design_calendar$n.I[design_calendar$k]
 planned_counts <- as.integer(round(planned_final_events * timing))
@@ -119,7 +128,7 @@ achieved_alpha_spend <- cumsum(
     theta = design_exact$theta[1], # Null event probability in experimental arm
     n.I = design_exact$n.I,        # Cumulative events by analysis
     a = design_exact$lower$bound,  # Efficacy bounds (x <= a crosses)
-    b = design_exact$n.I + 1       # Non-binding upper bound for alpha-spend check
+    b = design_exact$n.I + 1       # Non-binding upper bound for alpha spending check
   )$lower$prob[, 1]
 )
 
@@ -177,46 +186,46 @@ tibble(
   `Achieved cumulative alpha spend` = achieved_alpha_spend,
   `Cumulative power under H1` = achieved_power_h1
 ) |>
-  gt() |>
-  fmt_number(columns = 2, decimals = 3) |>
-  fmt_percent(columns = c(`VE at bound (efficacy)`, `VE at bound (futility)`), decimals = 1) |>
-  fmt_number(
+  lt() |>
+  lt_format(columns = 2, decimals = 3) |>
+  lt_format(columns = c("VE at bound (efficacy)", "VE at bound (futility)"), decimals = 1, percent = TRUE) |>
+  lt_format(
     columns = c(
-      `Nominal 1-sided p at bound (efficacy)`,
-      `Nominal 1-sided p at bound (futility)`,
-      `Target cumulative alpha spend`,
-      `Achieved cumulative alpha spend`,
-      `Cumulative power under H1`
+      "Nominal 1-sided p at bound (efficacy)",
+      "Nominal 1-sided p at bound (futility)",
+      "Target cumulative alpha spend",
+      "Achieved cumulative alpha spend",
+      "Cumulative power under H1"
     ),
     decimals = 4
   ) |>
-  tab_spanner(
+  lt_spanner(
     label = "Efficacy",
     columns = c(
-      `Exact efficacy bound (x <= a)`,
-      `VE at bound (efficacy)`,
-      `Nominal 1-sided p at bound (efficacy)`
+      "Exact efficacy bound (x <= a)",
+      "VE at bound (efficacy)",
+      "Nominal 1-sided p at bound (efficacy)"
     )
   ) |>
-  tab_spanner(
+  lt_spanner(
     label = "Futility",
     columns = c(
-      `Exact futility bound (x >= b)`,
-      `VE at bound (futility)`,
-      `Nominal 1-sided p at bound (futility)`
+      "Exact futility bound (x >= b)",
+      "VE at bound (futility)",
+      "Nominal 1-sided p at bound (futility)"
     )
   ) |>
-  tab_header(
+  lt_header(
     title = "Planned exact binomial seasonal monitoring",
     subtitle = "Super-superiority example with Pocock-like efficacy spending"
   ) |>
-  tab_footnote(
-    footnote = "x denotes cumulative observed events in the experimental arm; efficacy is established when x is at or below the listed efficacy bound.",
-    locations = cells_column_labels(columns = `Exact efficacy bound (x <= a)`)
+  lt_footnote(
+    "x denotes cumulative observed events in the experimental arm; efficacy is established when x is at or below the listed efficacy bound.",
+    where = "column", columns = "Exact efficacy bound (x <= a)"
   ) |>
-  tab_footnote(
-    footnote = "Blank futility entries indicate no futility stopping boundary at that analysis.",
-    locations = cells_column_labels(columns = `Exact futility bound (x >= b)`)
+  lt_footnote(
+    "Blank futility entries indicate no futility stopping boundary at that analysis.",
+    where = "column", columns = "Exact futility bound (x >= b)"
   )
 
 ## -------------------------------------------------------
@@ -240,8 +249,8 @@ dplyr::bind_rows(
     `Cumulative planned enrollment` = sum(enrollment_table$`Total planned enrollment`)
   )
 ) |>
-  gt() |>
-  tab_header(title = "Planned enrollment by season and overall")
+  lt() |>
+  lt_header(title = "Planned enrollment by season and overall")
 
 ## -------------------------------------------------------
 x_offset_from_efficacy <- rep(0L, n_seasons)
@@ -281,8 +290,8 @@ tibble(
   `Updated futility bound, default spending` = update_exact$upper$bound,
   `Updated futility bound, maxSpend=TRUE` = update_exact_full$upper$bound
 ) |>
-  gt() |>
-  tab_header(title = "Updated exact bounds using observedEvents")
+  lt() |>
+  lt_header(title = "Updated exact bounds using observedEvents")
 
 ## -------------------------------------------------------
 ve_scenarios <- c(`H0 (VE=30%)` = ve0, `H1 (VE=80%)` = ve1)
@@ -321,16 +330,16 @@ oc <- sim_light$summary |>
   )
 
 oc |>
-  gt() |>
-  fmt_number(columns = 2:5, decimals = 4) |>
-  fmt_number(columns = 6:8, decimals = 2) |>
-  tab_header(
+  lt() |>
+  lt_format(columns = 2:5, decimals = 4) |>
+  lt_format(columns = 6:8, decimals = 2) |>
+  lt_header(
     title = "Lightweight simulation results",
-    subtitle = "Exact-binomial monitoring with seasonal analyses"
+    subtitle = "Exact binomial monitoring with seasonal analyses"
   ) |>
-  tab_footnote(
-    footnote = "For VE=30% scenarios, efficacy crossing probability is Type I error under the non-binding futility convention (futility crossings do not block later efficacy crossings).",
-    locations = cells_column_labels(columns = `Efficacy crossing probability`)
+  lt_footnote(
+    "For VE=30% scenarios, efficacy crossing probability is Type I error under the non-binding futility convention (futility crossings do not block later efficacy crossings).",
+    where = "column", columns = "Efficacy crossing probability"
   )
 
 ## -------------------------------------------------------
@@ -391,16 +400,16 @@ tibble(
     low$mean_looks[low$adaptive & low$scenario == "H1 (VE=80%)"]
   )
 ) |>
-  gt() |>
-  fmt_number(columns = 2:3, decimals = 4) |>
-  fmt_number(columns = 4:6, decimals = 2) |>
-  tab_header(
+  lt() |>
+  lt_format(columns = 2:3, decimals = 4) |>
+  lt_format(columns = 4:6, decimals = 2) |>
+  lt_header(
     title = "Lower-than-planned event rate illustration",
     subtitle = "Adaptive approach increases enrollment to recover information"
   ) |>
-  tab_footnote(
-    footnote = "Type I error rows use non-binding futility for efficacy crossing probability; futility stopping probability is shown separately.",
-    locations = cells_column_labels(columns = `Efficacy crossing probability`)
+  lt_footnote(
+    "Type I error rows use non-binding futility for efficacy crossing probability; futility stopping probability is shown separately.",
+    where = "column", columns = "Efficacy crossing probability"
   )
 
 ## ----eval=FALSE-----------------------------------------

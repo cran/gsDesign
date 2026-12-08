@@ -18,7 +18,8 @@ toBinomialExact(
 the \code{gsSurv()} function.}
 
 \item{observedEvents}{If NULL (default), targeted timing of analyses will come from \code{x$n.I}. 
-Otherwise, this should be vector of increasing positive integers with at most 1 value \code{>= x$n.IPlan} and of length at least 2.
+Otherwise, this should be a vector of increasing positive integers, of length
+at least 2 for a sequential design or length 1 for a fixed design.
 Only one value can be greater than or equal to \code{x$maxn.IPlan}. 
 This determines the case count at each analysis performed. 
 Primarily, this is used for updating a design at the time of analysis.}
@@ -26,66 +27,100 @@ Primarily, this is used for updating a design at the time of analysis.}
 \item{alpha}{Optional alpha level for deriving updated exact efficacy bounds.
 If \code{NULL}, the alpha level from \code{x} is used.}
 
-\item{usTime}{Optional upper spending-time override (length \code{k} or
+\item{usTime}{Optional upper spending time override (length \code{k} or
 \code{k - 1}, with final value appended as 1 if needed). If \code{NULL},
 this defaults to \code{observedEvents / x$maxn.IPlan} (capped at 1) when
 \code{observedEvents} is supplied, or to the planned design timing
 otherwise.}
 
-\item{lsTime}{Optional lower spending-time override for \code{test.type = 4},
+\item{lsTime}{Optional lower spending time override for \code{test.type = 4},
 \code{6}, or \code{8}
 (same length and monotonicity requirements as \code{usTime}). If
 \code{NULL}, it defaults to \code{usTime}.}
 
 \item{maxSpend}{Logical scalar. If `TRUE`, force full alpha spending (and, for
 `test.type = 4` or `8`, full beta spending; for `test.type = 6`, full
-lower-bound spending under the null; and, for `test.type = 8`, full harm
+lower bound spending under the null; and, for `test.type = 8`, full harm
 spending under the null) at the final analysis even when
 `observedEvents[k] < x$maxn.IPlan`. This keeps earlier analysis spending
 unchanged and applies the override only at the last look.}
 }
 \value{
-An object of class \code{gsBinomialExact}. The returned object also
-  records `test.type`, `alpha`, applicable `astar`, `testLower`, and
-  applicable `testHarm`. For
-  `test.type = 6`, the exact object's upper event-count bound represents the
+An object with primary class \code{gsBinomialExactSpending},
+  inheriting from \code{gsBinomialExact} and \code{gsProbability}. In
+  addition to the exact bounds and crossing probabilities, the returned
+  object records `test.type`, `alpha`, `beta`, `ratio`, applicable `astar`,
+  analysis-specific testing indicators, spending times, planned final event
+  count, `maxSpend`, and the evaluated conversion call. The retained
+  randomization ratio can be used by \code{\link{VEtable}}. For
+  `test.type = 6`, the exact object's upper event count bound represents the
   non-binding lower stopping bound, with its first probability column
   calibrated under the null hypothesis. For `test.type = 8`, `upper`
-  represents all upper event-count stops, while `futility` and `harm`
+  represents all upper event count stops, while `futility` and `harm`
   partition those stops into mutually exclusive components.
 }
 \description{
 Translate survival design bounds to exact binomial bounds
 }
 \details{
-Test types 1 (one-sided), 4 (non-binding beta-spending futility), 6
-(non-binding lower-bound spending under the null), and 8 (non-binding
+Fixed survival designs (\code{gsSurv(k = 1)}) are converted using the exact
+lower binomial tail under \code{hr0}. The largest integer efficacy cutoff
+with probability no greater than the available alpha spending is selected;
+discreteness may reduce achieved power. A single \code{observedEvents} value
+can update a fixed design. Spending still uses the original planned final
+event count as denominator, including under- and over-runs; \code{maxSpend}
+can request full spending for an under-run. No artificial interim is added.
+
+Test types 1 (one-sided), 4 (non-binding beta spending futility), 6
+(non-binding lower bound spending under the null), and 8 (non-binding
 futility and harm) are supported for full conversion. For Type 8, the exact
-upper event-count stopping probability is partitioned into mutually
-exclusive futility and harm components. Binding
-designs (types 2, 3, 5, and 7) are outside the non-binding exact-efficacy
+upper event count stopping probability is partitioned into mutually
+exclusive futility and harm components. Harm spending is calibrated under
+the null ignoring futility stopping, but retaining efficacy stopping.
+Reported harm probabilities assume futility is followed and can be smaller
+than spending targets. Discreteness and the requirement that the harm region
+be nested within the active futility region can also reduce spending. Binding
+designs (types 2, 3, 5, and 7) are outside the non-binding exact efficacy
 framework. Exact repeated and sequential efficacy
 p-values can nevertheless be computed for non-binding types 1, 4, 6, and 8
 with \code{repeatedPValueBinomialExact()} and
 \code{sequentialPValueBinomialExact()}, which intentionally ignore
-non-binding lower and harm bounds.
+non-binding lower and harm bounds. These inference functions and
+\code{repeatedCIBinomialExact()} accept their own spending times
+(\code{usTime}), scheduled final review (\code{finalReview}) and spending
+function (\code{sfu}, \code{sfupar}), for example for calendar-based
+spending or Pocock spending with a central 80\% interval, without modifying
+the design.
 
 The exact binomial routine \code{gsBinomialExact} has requirements that may not be satisfied
 by the initial asymptotic approximation. 
 Thus, the approximations are updated to satisfy the following requirements of \code{gsBinomialExact}:
 \code{a} (the efficacy bound) must be positive, non-decreasing, and strictly less than n.I
-\code{b} (the upper event-count stopping bound for futility, harm, or the
+\code{b} (the upper event count stopping bound for futility, harm, or the
 Type 6 lower bound) must be positive, non-decreasing, and strictly greater than a
 \code{n.I - b} must be non-decreasing and >= 0
 
 With `observedEvents`, spending times are based on
-\code{observedEvents / x$maxn.IPlan}. If \code{maxSpend = TRUE}, the final
+\code{observedEvents / x$maxn.IPlan}. Survival designs typically store
+\code{maxn.IPlan = 0}, meaning unspecified; the planned final event count
+\code{x$n.I[k]}, after integer conversion with \code{toInteger()} when
+needed, is then used for this denominator, for the default spending times,
+and for the observed event count check. If \code{maxSpend = TRUE}, the final
 spending time is set to 1 so all remaining spending is used at the last look.
 If \code{x$testLower} is present (for example from \code{gsSurv()} with
-selective lower-bound looks), lower-bound spending is flattened at analyses
+selective lower bound looks), lower bound spending is flattened at analyses
 where \code{testLower = FALSE}.
+For Type 4, the exact futility bound at a skipped look carries forward
+\code{n.I - b} from the preceding look (or uses \code{b = n.I + 1}
+at a skipped first look). It cannot be crossed by a continuing path and
+spends no additional beta. Efficacy calibration ignores these non-binding
+futility bounds.
 }
 \examples{
+# Fixed survival design: exact probabilities, without an artificial interim
+fixed <- gsSurv(k = 1, hr = .3, hr0 = .7, ratio = 1)
+toBinomialExact(fixed)
+
 # The following code derives the group sequential design using the method
 # of Lachin and Foulkes
 
@@ -115,11 +150,11 @@ toBinomialExact(x)
 toBinomialExact(x, observedEvents = c(20,55,80))
 # Update exact efficacy bounds using a different alpha level
 toBinomialExact(x, observedEvents = c(20,55,80), alpha = 0.01)
-# Explicit spending-time override
+# Explicit spending time override
 toBinomialExact(x, observedEvents = c(20, 55, 80), usTime = c(.25, .65, 1))
 # Optionally force full spending at final look when final events are below plan
 toBinomialExact(x, observedEvents = c(20, 55, 75), maxSpend = TRUE)
 }
 \seealso{
-\code{\link{gsBinomialExact}}
+\code{\link{gsBinomialExact}}, \code{\link{VEtable}}
 }

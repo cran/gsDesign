@@ -1,3 +1,12 @@
+## ----cran-check, include = FALSE----------------------------------------------
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+
 ## ----include=FALSE--------------------------------------
 knitr::opts_chunk$set(
   collapse = TRUE,
@@ -17,10 +26,11 @@ library(gsDesign)
 library(tidyr)
 library(knitr)
 library(tibble)
+library(lt)
 
 ## -------------------------------------------------------
 design <- gsSurv(hr = 0.7, lambdaC = log(2) / 12, minfup = 24, T = 36) |> toInteger()
-design |> gsBoundSummary()
+design |> gsBoundSummary() |> lt()
 
 ## ----results = 'asis'-----------------------------------
 cat(design |> summary())
@@ -53,7 +63,8 @@ gsBoundSummary(
     "B-value", "CP", "CP H1", "PP",
     paste0("P(Cross) if HR=", round(c(design$hr0, design$hr), digits = 2))
   )
-)
+) |>
+  lt()
 
 ## -------------------------------------------------------
 # Nominal 1-sided p-value

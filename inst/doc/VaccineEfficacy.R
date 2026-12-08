@@ -1,9 +1,20 @@
+## ----cran-check, include = FALSE------------------------
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+
 ## ----include=FALSE--------------------------------------
 knitr::opts_chunk$set(
   collapse = FALSE,
   comment = "#>",
-  dev = "svg",
-  fig.ext = "svg",
+  dev = "png",
+  dev.args = list(type = "cairo", antialias = "gray"),
+  dpi = 80,
+  fig.retina = 2,
   fig.width = 7.2916667,
   fig.asp = 0.618,
   fig.align = "center",
@@ -14,7 +25,7 @@ options(width = 58)
 
 ## ----message=FALSE, warning=FALSE-----------------------
 library(gsDesign)
-library(gt)
+library(lt)
 
 ## -------------------------------------------------------
 pi1 <- .7
@@ -34,9 +45,8 @@ p0
 ve <- c(.5, .6, .65, .7, .75, .8)
 prob_experimental <- ratio / (ratio + 1 / (1 - ve))
 tibble::tibble(VE = ve, "P(Experimental)" = prob_experimental) |>
-  gt() |>
-  tab_options(data_row.padding = px(1)) |>
-  fmt_number(columns = 2, decimals = 3)
+  lt() |>
+  lt_format(columns = 2, decimals = 3)
 
 ## -------------------------------------------------------
 alpha <- 0.025 # Type I error
@@ -76,12 +86,11 @@ gsBoundSummary(xx,
   tdigits = 1, logdelta = TRUE, deltaname = "HR", Nname = "Events",
   exclude = c("B-value", "CP", "CP H1", "PP")
 ) |>
-  gt() |>
-  tab_header(
+  lt() |>
+  lt_header(
     title = "Initial group sequential approximation",
     subtitle = "Integer event counts at analyses"
-  ) |>
-  tab_options(data_row.padding = px(1))
+  )
 
 ## ----results='asis'-------------------------------------
 cat(summary(xx, timeunit = "months"))
@@ -89,75 +98,9 @@ cat(summary(xx, timeunit = "months"))
 ## -------------------------------------------------------
 xb <- toBinomialExact(x)
 
-## ----echo = FALSE---------------------------------------
-# Function to print summary table for VE design
-veTable <- function(xbDesign, tteDesign, ve) {
-  # Analysis, N, Time, Total Cases, Success(Cases, VE, VE lower CI, Spend), Futility (Cases, VE, Spend), Type I Error, Power table
-  ratio <- tteDesign$ratio
-  prob_experimental <- ratio / (ratio + 1 / (1 - ve))
-  power_table <- gsBinomialExact(
-    k = xbDesign$k, theta = prob_experimental,
-    n.I = xbDesign$n.I, a = xbDesign$lower$bound,
-    b = xbDesign$upper$bound
-  )$lower$prob
-  # Cumulative sum within rows
-  power_table <- apply(power_table, 2, cumsum)
-  colnames(power_table) <- paste(ve * 100, "%", sep = "")
-  out_tab <- tibble::tibble(
-    Analysis = 1:tteDesign$k,
-    Time = tteDesign$T,
-    N = as.vector(round(tteDesign$eNC + tteDesign$eNE)),
-    Cases = xbDesign$n.I,
-    Success = xb$lower$bound,
-    Futility = xb$upper$bound,
-    ve_efficacy = 1 - 1 / (ratio * (xbDesign$n.I / xbDesign$lower$bound - 1)), # Efficacy bound
-    ve_futility = 1 - 1 / (ratio * (xbDesign$n.I / xbDesign$upper$bound - 1)), # Futility bound
-    alpha = as.vector(cumsum(
-      gsBinomialExact(
-        k = k, theta = xbDesign$theta[1], n.I = xbDesign$n.I,
-        a = xbDesign$lower$bound, b = xbDesign$n.I + 1
-      )$lower$prob
-    )),
-    beta = as.vector(cumsum(xbDesign$upper$prob[, 2]))
-  )
-  out_tab <- cbind(out_tab, power_table)
-}
-
-## ----echo=FALSE-----------------------------------------
-veTable(xb, x, ve) |>
-  gt() |>
-  fmt_number(columns = 2, decimals = 1) |>
-  fmt_number(columns = c(7:8, 11:16), decimals = 2) |>
-  fmt_number(columns = 9:10, decimals = 4) |>
-  tab_spanner(label = "Experimental Cases at Bound", columns = 5:6, id = "cases") |>
-  tab_spanner(label = "Power by Vaccine Efficacy", columns = 11:16, id = "power") |>
-  tab_spanner(label = "Error Spending", columns = 9:10, id = "spend") |>
-  tab_spanner(label = "Vaccine Efficacy at Bound", columns = 7:8, id = "vebound") |>
-  cols_label(
-    ve_efficacy = "Efficacy",
-    ve_futility = "Futility"
-  ) |>
-  tab_footnote(
-    footnote = "Cumulative spending at each analysis",
-    locations = cells_column_spanners(spanners = "spend")
-  ) |>
-  tab_footnote(
-    footnote = "Experimental case counts to cross between success and futility counts do not stop trial",
-    locations = cells_column_spanners(spanners = "cases")
-  ) |>
-  tab_footnote(
-    footnote = "Exact vaccine efficacy required to cross bound",
-    locations = cells_column_spanners(spanners = "vebound")
-  ) |>
-  tab_footnote(
-    footnote = "Cumulative power at each analysis by underlying vaccine efficacy",
-    locations = cells_column_spanners(spanners = "power")
-  ) |>
-  tab_footnote(
-    footnote = "alpha-spending for efficacy ignores non-binding futility bound",
-    location = cells_column_labels(columns = alpha)
-  ) |>
-  tab_header("Design Bounds and Operating Characteristics")
+## -------------------------------------------------------
+gsDesign::VEtable(xb, ve, tteDesign = x) |>
+  lt()
 
 ## -------------------------------------------------------
 efficacyNominalPValue <- pnorm(-xx$upper$bound)
@@ -217,65 +160,105 @@ excess_beta_spend
 ## -------------------------------------------------------
 ebUpdate <- toBinomialExact(xx, observedEvents = c(20, 78))
 
-## ----echo = FALSE---------------------------------------
-  ve <- c(.65, .75, .85)
-  # Analysis, Total Cases, Success(Cases, VE, VE lower CI, Spend), Futility (Cases, VE, Spend), Type I Error, Power table
-  ratio <- xx$ratio
-  prob_experimental <- ratio / (ratio + 1 / (1 - ve))
-  power_table <- gsBinomialExact(
-    k = ebUpdate$k, theta = prob_experimental,
-    n.I = ebUpdate$n.I, a = ebUpdate$lower$bound,
-    b = ebUpdate$upper$bound
-  )$lower$prob
-  # Cumulative sum within rows
-  power_table <- apply(power_table, 2, cumsum)
-  colnames(power_table) <- paste(ve * 100, "%", sep = "")
-  out_tab <- tibble::tibble(
-    Analysis = 1:ebUpdate$k,
-    Cases = ebUpdate$n.I,
-    Success = ebUpdate$lower$bound,
-    Futility = ebUpdate$upper$bound,
-    ve_efficacy = 1 - 1 / (ratio * (ebUpdate$n.I / ebUpdate$lower$bound - 1)), # Efficacy bound
-    ve_futility = 1 - 1 / (ratio * (ebUpdate$n.I / ebUpdate$upper$bound - 1)), # Futility bound
-    alpha = as.vector(cumsum(
-      gsBinomialExact(
-        k = ebUpdate$k, theta = ebUpdate$theta[1], n.I = ebUpdate$n.I,
-        a = ebUpdate$lower$bound, b = ebUpdate$n.I + 1
-      )$lower$prob
-    )),
-    beta = as.vector(cumsum(ebUpdate$upper$prob[, 2]))
-  )
-  out_tab <- cbind(out_tab, power_table)
-  out_tab |> gt() |>
-  fmt_number(columns = c(5:6, 9:11), decimals = 2) |>
-  fmt_number(columns = 7:8, decimals = 4) |>
-  tab_spanner(label = "Cases at Bound", columns = 3:4, id = "cases") |>
-  tab_spanner(label = "Power by VE", columns = 9:11, id = "power") |>
-  tab_spanner(label = "Error Spending", columns = 7:8, id = "spend") |>
-  tab_spanner(label = "VE at Bound", columns = 5:6, id = "vebound") |>
-  cols_label(
-    ve_efficacy = "Efficacy",
-    ve_futility = "Futility"
-  ) |>
-  tab_footnote(
-    footnote = "Cumulative spending at each analysis",
-    locations = cells_column_spanners(spanners = "spend")
-  ) |>
-  tab_footnote(
-    footnote = "Experimental case counts; counts between success and futility bounds do not stop trial",
-    locations = cells_column_spanners(spanners = "cases")
-  ) |>
-  tab_footnote(
-    footnote = "Exact vaccine efficacy required to cross bound",
-    locations = cells_column_spanners(spanners = "vebound")
-  ) |>
-  tab_footnote(
-    footnote = "Cumulative power at each analysis by underlying vaccine efficacy",
-    locations = cells_column_spanners(spanners = "power")
-  ) |>
-  tab_footnote(
-    footnote = "Efficacy spending ignores non-binding futility bound",
-    location = cells_column_labels(columns = alpha)
-  ) |>
-  tab_header(title = "Updated Bounds for Actual Analyses from SPUTNIK trial")
+## -------------------------------------------------------
+ve_update <- c(.65, .75, .85)
+VEtable(ebUpdate, ve_update) |>
+  lt(title = "Updated Bounds for Actual Analyses from SPUTNIK trial")
+
+## -------------------------------------------------------
+exact_cp <- gsCPBinomialExact(
+  ebUpdate,
+  i = 1,
+  x.i = 9,
+  ve = c(.3, .5, .7)
+)
+
+tibble::tibble(
+  VE = exact_cp$efficacy,
+  `Conditional power` = exact_cp$conditional_power,
+  `Conditional futility` = exact_cp$conditional_futility
+) |>
+  lt() |>
+  lt_format(columns = 1:3, decimals = 3) |>
+  lt_header("Exact Conditional Power after 9 of 20 Experimental Group Events")
+
+## -------------------------------------------------------
+future_ve <- seq(0, .9, by = .02)
+interim_outcomes <- c(
+  "Below efficacy bound: 5 of 20" = 5,
+  "Above efficacy bound: 7 of 20" = 7,
+  "Below futility bound: 15 of 20" = 15,
+  "Above futility bound: 17 of 20" = 17
+)
+
+conditional_power_plot_data <- do.call(
+  rbind,
+  lapply(names(interim_outcomes), function(outcome) {
+    cp <- gsCPBinomialExact(
+      ebUpdate,
+      i = 1,
+      x.i = interim_outcomes[[outcome]],
+      ve = future_ve,
+      binding = TRUE
+    )
+    data.frame(
+      VE = cp$efficacy,
+      conditional_power = cp$conditional_power,
+      outcome = outcome
+    )
+  })
+)
+conditional_power_plot_data$outcome <- factor(
+  conditional_power_plot_data$outcome,
+  levels = names(interim_outcomes)
+)
+
+ggplot2::ggplot(
+  conditional_power_plot_data,
+  ggplot2::aes(x = VE, y = conditional_power, color = outcome)
+) +
+  ggplot2::geom_line(linewidth = 1) +
+  ggplot2::scale_x_continuous(
+    breaks = seq(0, .9, by = .1),
+    limits = c(0, .9)
+  ) +
+  ggplot2::scale_y_continuous(
+    breaks = seq(0, 1, by = .1),
+    limits = c(0, 1),
+    labels = function(z) paste0(round(100 * z), "%")
+  ) +
+  ggplot2::labs(
+    x = "Assumed future VE / PE",
+    y = "Exact conditional power",
+    color = "Interim outcome",
+    title = "Conditional Power by Future VE / PE",
+    caption = paste(
+      "Current boundary status is ignored; future futility stopping is enforced."
+    )
+  ) +
+  ggplot2::theme_bw() +
+  ggplot2::theme(legend.position = "bottom") +
+  ggplot2::guides(color = ggplot2::guide_legend(nrow = 2, byrow = TRUE))
+
+## -------------------------------------------------------
+ciBinomialExact(x = 16, n = 78, ratio = ratio) |>
+  lt() |>
+  lt_format(columns = c("estimate", "conf.low", "conf.high"), decimals = 3)
+
+## -------------------------------------------------------
+illustrative_x <- c(9, 16)
+repeated_ci <- repeatedCIBinomialExact(
+  xx, n.I = c(20, 78), x = illustrative_x
+)
+sequential_ci <- sequentialCIBinomialExact(
+  xx, n.I = c(20, 78), x = illustrative_x
+)
+
+rbind(
+  transform(repeated_ci, Interval = "Repeated"),
+  transform(sequential_ci, Interval = "Sequential")
+) |>
+  dplyr::select(Interval, dplyr::everything()) |>
+  lt() |>
+  lt_format(columns = c("estimate", "conf.low", "conf.high"), decimals = 3)
 

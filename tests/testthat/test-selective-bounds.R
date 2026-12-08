@@ -1,6 +1,4 @@
-testthat::context("testUpper/testLower/testHarm selective bound testing")
-
-EXTREMEZ <- 20
+EXTREMEZ <- Inf
 
 # ---- Validation tests ----
 
@@ -496,7 +494,8 @@ testthat::test_that("gsBoundSummary shows NA for zero futility spending from sfG
   final_rows <- z_rows[4]:nrow(r)
 
   testthat::expect_equal(x$lower$spend[c(2, 4)], c(0, 0), tolerance = 1e-12)
-  testthat::expect_true(all(is.finite(x$lower$bound[c(2, 4)])))
+  testthat::expect_true(is.infinite(x$lower$bound[2]))
+  testthat::expect_equal(x$lower$bound[4], x$upper$bound[4])
   testthat::expect_true(all(is.na(r$Futility[ia2_rows])))
   testthat::expect_true(all(is.na(r$Futility[final_rows])))
 })
@@ -518,8 +517,8 @@ testthat::test_that("xtable.gsDesign shows NA for skipped looks from spending fu
     sfu = sfGapped,
     sfupar = list(sf = sfHSD, trange = c(0.25, 0.75), param = -4)
   )
-  xtab <- testthat::expect_warning(
-    xtable(x, caption = "Selective bound xtable", Nname = "N"),
+  testthat::expect_warning(
+    xtab <- xtable(x, caption = "Selective bound xtable", Nname = "N"),
     "Deprecated"
   )
   tab_df <- as.data.frame(xtab)

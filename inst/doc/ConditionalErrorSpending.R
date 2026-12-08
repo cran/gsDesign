@@ -1,9 +1,20 @@
+## ----cran-check, include = FALSE----------------------------------------------
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+
 ## ----include=FALSE------------------------------------------------------------
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  dev = "svg",
-  fig.ext = "svg",
+  dev = "png",
+  dev.args = list(type = "cairo", antialias = "gray"),
+  dpi = 80,
+  fig.retina = 2,
   fig.width = 7,
   fig.asp = 1,
   fig.align = "center",
@@ -14,7 +25,7 @@ knitr::opts_chunk$set(
 library(gsDesign)
 library(tibble)
 library(dplyr)
-library(gt)
+library(lt)
 
 ## -----------------------------------------------------------------------------
 pts <- seq(0, 1.2, 0.01)
@@ -125,21 +136,22 @@ xx <- rbind(
   transpose_df(ce(x1.8)) |> mutate(gamma = "gamma = 0.8")
 )
 xx |>
-  gt(groupname_col = "gamma") |>
-  tab_spanner(label = "Analysis", columns = 2:5) |>
-  fmt_number(columns = 2:5, decimals = 3) |>
-  tab_options(data_row.padding = px(1)) |>
-  tab_header(
+  lt() |>
+  lt_group(~ gamma, sep = TRUE, sort = FALSE) |>
+  lt_spanner(label = "Analysis", columns = 2:5) |>
+  lt_format(columns = 2:5, decimals = 3) |>
+  lt_label(rowname = "") |>
+  lt_header(
     title = "Xi-Gallo, Method 1 Spending Function",
     subtitle = "Conditional Error Spending Functions"
   ) |>
-  tab_footnote(
-    footnote = "Conditional Error not accounting for future interim bounds.",
-    locations = cells_stub(rows = seq(2, 20, 3))
+  lt_footnote(
+    "Conditional Error not accounting for future interim bounds.",
+    where = "body", columns = "rowname", rows = seq(2, 20, 3)
   ) |>
-  tab_footnote(
-    footnote = "CE = Conditional Error accounting for all analyses.",
-    locations = cells_stub(rows = seq(3, 21, 3))
+  lt_footnote(
+    "CE = Conditional Error accounting for all analyses.",
+    where = "body", columns = "rowname", rows = seq(3, 21, 3)
   )
 
 ## -----------------------------------------------------------------------------
@@ -160,19 +172,20 @@ xx <- rbind(
   transpose_df(ce(x1.8)) |> mutate(gamma = "gamma = 0.8")
 )
 xx |>
-  gt(groupname_col = "gamma") |>
-  tab_spanner(label = "Analysis", columns = 2:5) |>
-  fmt_number(columns = 2:5, decimals = 3) |>
-  tab_options(data_row.padding = px(1)) |>
-  tab_footnote(
-    footnote = "Conditional Error not accounting for future interim bounds.",
-    locations = cells_stub(rows = seq(2, 20, 3))
+  lt() |>
+  lt_group(~ gamma, sep = TRUE, sort = FALSE) |>
+  lt_spanner(label = "Analysis", columns = 2:5) |>
+  lt_format(columns = 2:5, decimals = 3) |>
+  lt_label(rowname = "") |>
+  lt_footnote(
+    "Conditional Error not accounting for future interim bounds.",
+    where = "body", columns = "rowname", rows = seq(2, 20, 3)
   ) |>
-  tab_footnote(
-    footnote = "CE = Conditional Error accounting for all analyses.",
-    locations = cells_stub(rows = seq(3, 21, 3))
+  lt_footnote(
+    "CE = Conditional Error accounting for all analyses.",
+    where = "body", columns = "rowname", rows = seq(3, 21, 3)
   ) |>
-  tab_header(
+  lt_header(
     title = "Xi-Gallo, Method 2 Spending Function",
     subtitle = "Conditional Error Spending Functions"
   )
@@ -191,19 +204,20 @@ xx <- rbind(
   transpose_df(ce(x3.05)) |> mutate(gamma = "gamma = 0.05 ")
 )
 xx |>
-  gt(groupname_col = "gamma") |>
-  tab_spanner(label = "Analysis", columns = 2:5) |>
-  fmt_number(columns = 2:5, decimals = 3) |>
-  tab_options(data_row.padding = px(1)) |>
-  tab_footnote(
-    footnote = "Conditional Error not accounting for future interim bounds.",
-    locations = cells_stub(rows = seq(2, 11, 3))
+  lt() |>
+  lt_group(~ gamma, sep = TRUE, sort = FALSE) |>
+  lt_spanner(label = "Analysis", columns = 2:5) |>
+  lt_format(columns = 2:5, decimals = 3) |>
+  lt_label(rowname = "") |>
+  lt_footnote(
+    "Conditional Error not accounting for future interim bounds.",
+    where = "body", columns = "rowname", rows = seq(2, 11, 3)
   ) |>
-  tab_footnote(
-    footnote = "CE = Conditional Error accounting for all analyses.",
-    locations = cells_stub(rows = seq(3, 12, 3))
+  lt_footnote(
+    "CE = Conditional Error accounting for all analyses.",
+    where = "body", columns = "rowname", rows = seq(3, 12, 3)
   ) |>
-  tab_header(
+  lt_header(
     title = "Xi-Gallo, Method 3 Spending Function",
     subtitle = "Conditional Error Spending Functions"
   )

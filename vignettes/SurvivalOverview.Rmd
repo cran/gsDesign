@@ -1,6 +1,8 @@
 ---
 title: "Overview of survival endpoint design"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    css: vignette.css
 bibliography: gsDesign.bib
 vignette: >
   %\VignetteIndexEntry{Overview of survival endpoint design}
@@ -8,12 +10,24 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
+```{r cran-check, include = FALSE}
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+```
+
 ```{r, include=FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  dev = "svg",
-  fig.ext = "svg",
+  dev = "png",
+  dev.args = list(type = "cairo", antialias = "gray"),
+  dpi = 80,
+  fig.retina = 2,
   fig.width = 7.2916667,
   fig.asp = 0.618,
   fig.align = "center",
@@ -30,6 +44,7 @@ library(gsDesign)
 library(tidyr)
 library(knitr)
 library(tibble)
+library(lt)
 ```
 
 This article/vignette provides a summary of functions in the ***gsDesign*** package supporting design and evaluation of trial designs for time-to-event outcomes.
@@ -123,7 +138,7 @@ which, rounding up, matches (with tabular output):
 
 ```{r}
 nEvents(hr = hr, alpha = alpha, beta = beta, r = 1, tbl = TRUE) |>
-  kable()
+  lt()
 ```
 
 The notation `delta` in the above table changes the sign for the standardized treatment effect $\theta$ in the above:
@@ -155,7 +170,7 @@ Schoenfeld <- gsDesign(
 ) |> toInteger()
 Schoenfeld |>
   gsBoundSummary(deltaname = "HR", logdelta = TRUE, Nname = "Events") |>
-  kable(row.names = FALSE)
+  lt()
 ```
 
 ### Information based design
@@ -365,7 +380,7 @@ lfgs <- gsSurv(
 ) |> toInteger()
 lfgs |>
   gsBoundSummary() |>
-  kable(row.names = FALSE)
+  lt()
 ```
 
 Although we did not use the @Schoenfeld1981 for sample size, it is still used for the approximate HR at bound calculation above:
@@ -396,7 +411,7 @@ tibble::tibble(
   `Control events` = lfgs$eDC,
   `Experimental events` = lfgs$eDE
 ) |>
-  kable()
+  lt()
 ```
 
 It is worth noting that if events accrue at the same rate in both the null and alternate hypothesis, then the expected duration of time to achieve the targeted events would be shortened.

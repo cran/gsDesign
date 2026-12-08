@@ -56,13 +56,13 @@ gsSurv(
   alpha = 0.025,
   sided = 1,
   beta = 0.1,
-  astar = 0,
+  astar = 0.1,
   timing = 1,
   sfu = sfHSD,
   sfupar = -4,
   sfl = sfHSD,
   sflpar = -2,
-  sfharm = sfHSD,
+  sfharm = sfLDPocock,
   sfharmparam = -2,
   r = 18,
   lambdaC = log(2)/6,
@@ -218,12 +218,21 @@ lower bound spending under the null hypothesis with non-binding lower bound
 \cr See details, examples and manual.}
 
 \item{astar}{Total spending for the lower (test.type 5 or 6) or harm
-(test.type 7 or 8) bound under the null hypothesis. Default is 0.
+(test.type 7 or 8) bound under the null hypothesis. Default is 0.1.
 For \code{test.type} 5 or 6, \code{astar} specifies the total probability
-of crossing a lower bound at all analyses combined.
-For \code{test.type} 7 or 8, \code{astar} specifies the total probability
-of crossing the harm bound at all analyses combined under the null hypothesis.
-If \code{astar = 0}, it will be changed to \eqn{1 - }\code{alpha}.}
+of crossing a lower bound at all analyses combined. Specify
+\eqn{1 - }\code{alpha} for the earlier default, under which the lower and
+upper bounds meet at the final analysis.
+For \code{test.type} 7 or 8, \code{astar} specifies total harm spending
+under the null, calibrated ignoring futility stopping but retaining efficacy
+stopping. The input \code{astar = 0} is deprecated: for types 5 to 8 it
+still selects \eqn{1 - }\code{alpha} for types 5 and 6 and \code{0.1} for
+types 7 and 8, with a warning, and is planned to become an error in a future
+release. It is ignored without a warning for types 1 to 4.
+Actual harm stopping probabilities account for futility and can be smaller
+than the spending targets. Capping harm at an active futility bound can also
+reduce attained spending. See the harm monitoring section in
+\code{\link{gsDesign}}.}
 
 \item{sfu}{A spending function or a character string indicating a boundary
 type (that is, \dQuote{WT} for Wang-Tsiatis bounds, \dQuote{OF} for
@@ -258,10 +267,10 @@ rate than the default for the upper bound.}
 
 \item{sfharm}{A spending function for the harm bound, used with
 \code{test.type = 7} or \code{test.type = 8}.
-Default is \code{sfHSD}. See \code{\link{spendingFunction}} for details.}
+Default is \code{sfLDPocock}. See \code{\link{spendingFunction}} for details.}
 
 \item{sfharmparam}{Real value, default is \eqn{-2}. Parameter for the harm
-bound spending function \code{sfharm}.}
+bound spending function \code{sfharm}; ignored by \code{sfLDPocock}.}
 
 \item{r}{Integer value (>= 1 and <= 80) controlling the number of numerical
 integration grid points. Default is 18, as recommended by Jennison and
@@ -269,7 +278,9 @@ Turnbull (2000). Grid points are spread out in the tails for accurate
 probability calculations. Larger values provide more grid points and greater
 accuracy but slow down computation. Jennison and Turnbull (p. 350) note an
 accuracy of \eqn{10^{-6}} with \code{r = 16}. This parameter is normally
-not changed by users.}
+not changed by users. With \code{options(gsDesign.quadrature = "gl")}
+(see the section on numerical integration below) \code{r} scales the
+number of Gauss-Legendre nodes relative to its default.}
 
 \item{usTime}{Default is NULL in which case upper bound spending time is 
 determined by \code{timing}. Otherwise, this should be a vector of length 
@@ -292,7 +303,7 @@ Must be \code{TRUE} at the final analysis to achieve targeted power.
 At each analysis, at least one of \code{testUpper}, \code{testLower}, or
 \code{testHarm} must be \code{TRUE}.
 Where \code{testUpper} is \code{FALSE}, the upper bound is set to
-\code{+20} (effectively \code{Inf}) and displayed as \code{NA} in output.}
+\code{+Inf} and displayed as \code{NA} in output.}
 
 \item{testLower}{Indicator of which analyses should include a lower
 (futility) bound.
@@ -303,7 +314,7 @@ Ignored for \code{test.type} 1 (one-sided, no lower bound).
 Overridden to all \code{TRUE} for \code{test.type} 2 (symmetric).
 For \code{test.type} 3--8, at least one analysis must be \code{TRUE}.
 Where \code{testLower} is \code{FALSE}, the lower bound is set to
-\code{-20} (effectively \code{-Inf}) and displayed as \code{NA} in output.}
+\code{-Inf} and displayed as \code{NA} in output.}
 
 \item{testHarm}{Indicator of which analyses should include a harm bound.
 A single value of \code{TRUE} (default) indicates all analyses have a
@@ -312,9 +323,9 @@ Otherwise, a logical vector of length \code{k}.
 Only used for \code{test.type} 7 or 8; at least one analysis must be
 \code{TRUE} for those types.
 Where \code{testHarm} is \code{FALSE}, the harm bound is set to
-\code{-20} (effectively \code{-Inf}) and the bound is displayed as
-\code{NA} in output. Cumulative harm crossing probability from earlier
-analyses is still displayed.}
+\code{-Inf} and the bound is displayed as
+\code{NA} in output, including cumulative crossing probabilities at that
+inactive look. Earlier crossings remain in the design probability arrays.}
 
 \item{show_gsDesign}{Logical; for \code{print.gsSurv()}, include gsDesign details.}
 }
@@ -445,7 +456,7 @@ Schoenfeld (1981), Freedman (1982), and Bernstein and Lagakos (1989) methods
 are also supported; see Details.
 \code{gsSurv()} combines \code{nSurv()} with \code{gsDesign()} to derive a
 group sequential design for a study with a time-to-event endpoint.
-When \code{k = 1}, \code{gsSurv()} uses the fixed-design calculations from
+When \code{k = 1}, \code{gsSurv()} uses the fixed design calculations from
 \code{nSurv()} directly and returns a normalized single-analysis
 \code{gsSurv} object for use with functions such as
 \code{\link{toInteger}} and \code{\link{gsBoundSummary}}.
@@ -528,14 +539,14 @@ enrollment duration(s) specified in \code{R} are considered fixed and
 method will fail if the specified enrollment rates and durations either
 over-powers the trial with no additional follow-up or underpowers the trial
 with infinite follow-up. This method produces a corresponding error message
-in such cases. For methods other than Lachin and Foulkes, these fixed-rate
-duration solves use the selected method for the fixed-design event
+in such cases. For methods other than Lachin and Foulkes, these fixed rate
+duration solves use the selected method for the fixed design event
 calculation.
 
 The input to \code{gsSurv} is a combination of the input to \code{nSurv()}
 and \code{gsDesign()}.
 The original call is stored in \code{call}. The \code{inputs} component
-retains evaluated survival-model inputs used for printing and the applicable
+retains evaluated survival model inputs used for printing and the applicable
 \code{testUpper}, \code{testLower}, and \code{testHarm} arguments. The
 normalized testing schedules used by the design are stored directly in the
 corresponding top-level components.

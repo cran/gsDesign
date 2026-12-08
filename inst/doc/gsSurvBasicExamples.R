@@ -1,3 +1,12 @@
+## ----cran-check, include = FALSE------------------------
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+
 ## ----include=FALSE--------------------------------------
 knitr::opts_chunk$set(
   collapse = TRUE,
@@ -106,15 +115,15 @@ x <- gsSurv(
 cat(summary(x))
 
 ## ----warning=FALSE--------------------------------------
-library(gt)
+library(lt)
 library(tibble)
 
 tibble(
   Period = paste("Month", rownames(x$gamma)),
   Rate = as.numeric(x$gamma)
 ) |>
-  gt() |>
-  tab_header(title = "Enrollment rate requirements")
+  lt() |>
+  lt_header(title = "Enrollment rate requirements")
 
 ## -------------------------------------------------------
 # Footnote text for table
@@ -141,15 +150,15 @@ caption <- paste(
 
 ## ----echo=TRUE, message=FALSE---------------------------
 gsBoundSummary(x) |>
-  gt() |>
-  tab_header(title = "Time-to-event group sequential design") |>
-  cols_align("left") |>
-  tab_footnote(footnoteUS, locations = cells_column_labels(columns = 3)) |>
-  tab_footnote(footnoteLS, locations = cells_column_labels(columns = 4)) |>
-  tab_footnote(footnoteHR, locations = cells_body(columns = 2, rows = c(3, 8, 13))) |>
-  tab_footnote(footnoteM, locations = cells_body(columns = 1, rows = c(4, 9, 14))) |>
-  tab_footnote(footnote1, locations = cells_body(columns = 2, rows = c(4, 5, 9, 10, 14, 15))) |>
-  tab_footnote(footnote2, locations = cells_body(columns = 2, rows = c(4, 9, 14)))
+  lt() |>
+  lt_header(title = "Time-to-event group sequential design") |>
+  lt_align(columns = c("Analysis", "Value", "Efficacy", "Futility"), align = "left") |>
+  lt_footnote(footnoteUS, where = "column", columns = 3) |>
+  lt_footnote(footnoteLS, where = "column", columns = 4) |>
+  lt_footnote(footnoteHR, where = "body", columns = 2, rows = c(3, 8, 13)) |>
+  lt_footnote(footnoteM, where = "body", columns = 1, rows = c(4, 9, 14)) |>
+  lt_footnote(footnote1, where = "body", columns = 2, rows = c(4, 5, 9, 10, 14, 15)) |>
+  lt_footnote(footnote2, where = "body", columns = 2, rows = c(4, 9, 14))
 
 ## ----warning=FALSE, message=FALSE-----------------------
 library(ggplot2)
@@ -181,23 +190,23 @@ gsBoundSummary(
     "PP", "P(Cross) if HR=1", "P(Cross) if HR=0.75"
   )
 ) |>
-  gt() |>
-  cols_align("left") |>
-  tab_header(
+  lt() |>
+  lt_align(columns = c("Analysis", "Value", "Efficacy", "Futility"), align = "left") |>
+  lt_header(
     title = "Time-to-event group sequential bound guidance",
     subtitle = "Bounds updated based on event counts through IA2"
   ) |>
-  tab_footnote(
+  lt_footnote(
     "Nominal p-value required to establish statistical significance.",
-    locations = cells_body(columns = 3, rows = c(2, 5, 8))
+    where = "body", columns = 3, rows = c(2, 5, 8)
   ) |>
-  tab_footnote(
+  lt_footnote(
     "Interim futility guidance based on observed HR is non-binding.",
-    locations = cells_body(columns = 4, rows = c(3, 6))
+    where = "body", columns = 4, rows = c(3, 6)
   ) |>
-  tab_footnote(
+  lt_footnote(
     "HR bounds are approximations; decisions on crossing are based solely on p-values.",
-    locations = cells_body(column = 2, rows = c(3, 6, 9))
+    where = "body", columns = 2, rows = c(3, 6, 9)
   )
 
 ## -------------------------------------------------------

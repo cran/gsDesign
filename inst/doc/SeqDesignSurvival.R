@@ -1,3 +1,12 @@
+## ----cran-check, include = FALSE----------------------------------
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+
 ## ----include=FALSE------------------------------------------------
 knitr::opts_chunk$set(
   collapse = TRUE,
@@ -13,6 +22,7 @@ if (knitr::is_html_output()) {
 
 ## -----------------------------------------------------------------
 library(gsDesign)
+library(lt)
 
 ## ----sas-reported-values------------------------------------------
 sas_fractional <- data.frame(
@@ -24,8 +34,7 @@ sas_fractional <- data.frame(
 )
 
 ## ----translation-table, echo=FALSE--------------------------------
-knitr::kable(
-  data.frame(
+data.frame(
     Quantity = c(
       "Two-sided Type I error",
       "Symmetric two-sided design",
@@ -63,9 +72,9 @@ knitr::kable(
       "Lets gsSurv() solve the follow-up duration"
     ),
     check.names = FALSE
-  ),
-  caption = "Translation from the SAS PROC SEQDESIGN example to gsDesign inputs."
-)
+  ) |>
+  lt() |>
+  lt_header("Translation from the SAS PROC SEQDESIGN example to gsDesign inputs.")
 
 ## ----commonparm, message=FALSE------------------------------------
 k <- 4
@@ -115,10 +124,9 @@ gs_fractional <- data.frame(
   Z_gsDesign = des_2$upper$bound
 )
 
-knitr::kable(
-  round(gs_fractional, 5),
-  caption = "Fractional-time SAS output compared with gsSurv()."
-)
+round(gs_fractional, 5) |>
+  lt() |>
+  lt_header("Fractional time SAS output compared with gsSurv().")
 
 ## ----fixed-followup-check-----------------------------------------
 des_fixed_followup <- gsSurv(
@@ -161,8 +169,7 @@ fixed_followup_check <- data.frame(
 )
 fixed_followup_check[-1] <- lapply(fixed_followup_check[-1], round, digits = 5)
 
-knitr::kable(
-  fixed_followup_check,
-  caption = "Both fixed-accrual translations produce the same final design."
-)
+fixed_followup_check |>
+  lt() |>
+  lt_header("Both fixed accrual translations produce the same final design.")
 

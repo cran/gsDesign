@@ -80,10 +80,10 @@
 #'   gamma = 1:4, R = rep(1, 4)
 #' )
 gsSurvCalendar <- function(
-  test.type = 4, alpha = 0.025, sided = 1, beta = 0.1, astar = 0,
+  test.type = 4, alpha = 0.025, sided = 1, beta = 0.1, astar = 0.1,
   sfu = gsDesign::sfHSD, sfupar = -4,
   sfl = gsDesign::sfHSD, sflpar = -2,
-  sfharm = gsDesign::sfHSD, sfharmparam = -2,
+  sfharm = gsDesign::sfLDPocock, sfharmparam = -2,
   calendarTime = c(12, 24, 36),
   spending = c("information", "calendar"),
   lambdaC = log(2) / 6, hr = .6, hr0 = 1, eta = 0, etaE = NULL,
@@ -145,7 +145,7 @@ gsSurvCalendar <- function(
     k = k, test.type = test.type, alpha = alpha / sided,
     beta = beta, astar = astar, n.fix = x$d, timing = timing,
     sfu = sfu, sfupar = sfupar, sfl = sfl, sflpar = sflpar,
-    sfharm = sfharm, sfharmparam = sfharmparam, tol = tol,
+    sfharm = sfharm, sfharmparam = sfharmparam, tol = tol, r = r,
     delta1 = log(hr), delta0 = log(hr0),
     usTime = usTime, lsTime = lsTime,
     testUpper = testUpper, testLower = testLower, testHarm = testHarm

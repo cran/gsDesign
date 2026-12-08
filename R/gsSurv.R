@@ -5,8 +5,8 @@
 # gsSurv function [sinew] ----
 gsSurv <- function(
   k = 3, test.type = 4, alpha = 0.025, sided = 1,
-  beta = 0.1, astar = 0, timing = 1, sfu = sfHSD, sfupar = -4,
-  sfl = sfHSD, sflpar = -2, sfharm = sfHSD, sfharmparam = -2, r = 18,
+  beta = 0.1, astar = 0.1, timing = 1, sfu = sfHSD, sfupar = -4,
+  sfl = sfHSD, sflpar = -2, sfharm = sfLDPocock, sfharmparam = -2, r = 18,
   lambdaC = log(2) / 6, hr = .6, hr0 = 1, eta = 0, etaE = NULL,
   gamma = 1, R = 12, S = NULL, T = 18, minfup = 6, ratio = 1,
   tol = .Machine$double.eps^0.25,
@@ -45,6 +45,8 @@ gsSurv <- function(
       inputs = input_vals
     ))
   }
+  # Resolve once so the follow-up search does not repeat the warning.
+  astar <- resolveAstarZero(astar, test.type, alpha / sided)
   solve_followup <- is.null(T) && is.null(minfup)
   if (solve_followup) {
     if (is.null(beta)) {
@@ -69,7 +71,7 @@ gsSurv <- function(
         beta = beta, astar = astar, n.fix = x_candidate$d,
         timing = timing, sfu = sfu, sfupar = sfupar, sfl = sfl,
         sflpar = sflpar, sfharm = sfharm, sfharmparam = sfharmparam,
-        tol = tol, delta1 = log(hr), delta0 = log(hr0),
+        tol = tol, r = r, delta1 = log(hr), delta0 = log(hr0),
         usTime = usTime, lsTime = lsTime, testUpper = testUpper,
         testLower = testLower, testHarm = testHarm
       )
@@ -108,7 +110,7 @@ gsSurv <- function(
     k = k, test.type = test.type, alpha = alpha / sided,
     beta = beta, astar = astar, n.fix = x$d, timing = timing,
     sfu = sfu, sfupar = sfupar, sfl = sfl, sflpar = sflpar,
-    sfharm = sfharm, sfharmparam = sfharmparam, tol = tol,
+    sfharm = sfharm, sfharmparam = sfharmparam, tol = tol, r = r,
     delta1 = log(hr), delta0 = log(hr0),
     usTime = usTime, lsTime = lsTime,
     testUpper = testUpper, testLower = testLower, testHarm = testHarm
@@ -329,9 +331,14 @@ print.gsSurv <- function(x, digits = 3, show_gsDesign = FALSE, show_strata = TRU
 
   # Spending function summary (extracted from summary())
   summ_text <- summary(x)
-  # Extract spending function sentences
-  spending_parts <- unlist(strsplit(summ_text, "\\."))
+  # Extract spending function sentences. Split on sentence boundaries (a period
+  # followed by whitespace) rather than bare periods so that decimal values in
+  # spending function parameters (e.g. the t-distribution parameters printed as
+  # "a = -1.63774, b = 2.96683, df = 3") are not truncated (GitHub issue #307).
+  spending_parts <- unlist(strsplit(summ_text, "(?<=\\.)\\s+", perl = TRUE))
   spending_parts <- grep("spending function", spending_parts, ignore.case = TRUE, value = TRUE)
+  # Drop any trailing period left on the final sentence for consistent formatting
+  spending_parts <- sub("\\.$", "", spending_parts)
   if (length(spending_parts) > 0) {
     cat("\nSpending functions:\n")
     for (part in spending_parts) {

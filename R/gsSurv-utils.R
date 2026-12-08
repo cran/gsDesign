@@ -74,7 +74,7 @@ gsSurvAddN <- function(x) {
 }
 
 # Construct the gsDesign portion of a single-analysis survival design without
-# calling gsDesign(), whose group-sequential validation requires k >= 2.
+# calling gsDesign(), whose group sequential validation requires k >= 2.
 gsSurvFixedDesignObject <- function(
     alpha,
     design_beta,
@@ -89,6 +89,9 @@ gsSurvFixedDesignObject <- function(
     sided = 1,
     tol = .Machine$double.eps^0.25,
     r = 18) {
+  checkScalar(r, "integer", c(1, 80))
+  r <- as.integer(r)
+
   z_alpha <- stats::qnorm(1 - alpha)
 
   if (is.character(sfu)) {
@@ -114,7 +117,7 @@ gsSurvFixedDesignObject <- function(
     alpha = alpha,
     sided = sided,
     beta = 1 - power,
-    astar = 0,
+    astar = 0.1,
     delta = delta,
     n.fix = n_fix,
     timing = 1,

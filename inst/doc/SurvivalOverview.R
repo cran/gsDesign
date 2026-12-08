@@ -1,9 +1,20 @@
+## ----cran-check, include = FALSE------------------------------------
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+
 ## ----include=FALSE--------------------------------------
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
-  dev = "svg",
-  fig.ext = "svg",
+  dev = "png",
+  dev.args = list(type = "cairo", antialias = "gray"),
+  dpi = 80,
+  fig.retina = 2,
   fig.width = 7.2916667,
   fig.asp = 0.618,
   fig.align = "center",
@@ -17,6 +28,7 @@ library(gsDesign)
 library(tidyr)
 library(knitr)
 library(tibble)
+library(lt)
 
 ## -------------------------------------------------------
 n <- 100
@@ -35,7 +47,7 @@ beta <- 0.1
 
 ## -------------------------------------------------------
 nEvents(hr = hr, alpha = alpha, beta = beta, r = 1, tbl = TRUE) |>
-  kable()
+  lt()
 
 ## -------------------------------------------------------
 theta <- delta * sqrt(r) / (1 + r)
@@ -52,7 +64,7 @@ Schoenfeld <- gsDesign(
 ) |> toInteger()
 Schoenfeld |>
   gsBoundSummary(deltaname = "HR", logdelta = TRUE, Nname = "Events") |>
-  kable(row.names = FALSE)
+  lt()
 
 ## ----eval=FALSE-----------------------------------------
 # Schoenfeld <- gsDesign(k = 2, delta = -theta, delta1 = log(hr)) |> toInteger()
@@ -154,7 +166,7 @@ lfgs <- gsSurv(
 ) |> toInteger()
 lfgs |>
   gsBoundSummary() |>
-  kable(row.names = FALSE)
+  lt()
 
 ## -------------------------------------------------------
 events <- lfgs$n.I
@@ -170,7 +182,7 @@ tibble::tibble(
   `Control events` = lfgs$eDC,
   `Experimental events` = lfgs$eDE
 ) |>
-  kable()
+  lt()
 
 ## ----fig.asp=1------------------------------------------
 Month <- seq(0.025, enrollDuration + minfup, .025)

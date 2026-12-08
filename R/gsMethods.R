@@ -120,6 +120,14 @@ summary.gsDesign <- function(object, information = FALSE, timeunit = "months", .
   }
   out <- paste(out, 100 * (1 - object$beta), " percent power, ", 100 * object$alpha, " percent (1-sided) Type I error", sep = "")
   if ("gsSurv" %in% class(object)) {
+    if (is.character(object$method) && length(object$method) == 1L &&
+        !is.na(object$method) && nzchar(object$method)) {
+      method_name <- switch(object$method,
+        LachinFoulkes = "Lachin-Foulkes", BernsteinLagakos = "Bernstein-Lagakos",
+        object$method
+      )
+      out <- paste0(out, " (sample size/power method: ", method_name, ")")
+    }
     out <- paste(out, " to detect a hazard ratio of ", round(object$hr, 2), sep = "")
     if (object$hr0 != 1) out <- paste(out, " with a null hypothesis hazard ratio of ", round(object$hr0, 2), sep = "")
     out <- paste(out, ". Enrollment and total study durations are assumed to be ", round(sum(object$R), 1),
@@ -212,6 +220,8 @@ print.gsDesign <- function(x, ...) {
   if (x$test.type > 1) {
     if (x$test.type %in% c(4, 6, 8)) {
       cat("Upper bound spending computations assume\ntrial continues if lower bound is crossed.\n\n")
+    } else if (x$test.type == 7) {
+      cat("Upper bound spending computations assume trial stops\nif a bound is crossed.\n\n")
     } else {
       cat("Spending computations assume trial stops\nif a bound is crossed.\n\n")
     }
@@ -287,7 +297,7 @@ print.gsDesign <- function(x, ...) {
   cat(format(round(sum(x$upper$spend), 4), nsmall = 4), "\n")
 
   if (x$test.type %in% c(7, 8)) {
-    cat("# harm bound spending (under H0):\n ")
+    cat("# harm bound spending (under H0, ignoring futility stopping):\n ")
     cat(summary(x$harm), ".\n", sep = "")
     cat("+ futility bound beta spending (under H1):\n ")
     cat(summary(x$lower), ".\n", sep = "")
@@ -416,7 +426,7 @@ gsBoundSummaryUsesHR <- function(x, deltaname) {
 gsBoundSummary0 <- function(
     x, deltaname = NULL, logdelta = FALSE, Nname = NULL, digits = 4, ddigits = 2, tdigits = 0, timename = "Month",
     prior = normalGrid(mu = x$delta / 2, sigma = 10 / sqrt(x$n.fix)),
-    POS = FALSE, ratio = NULL, exclude = c("B-value", "Spending", "CP", "CP H1", "PP"), r = 18, ...) {
+    POS = FALSE, ratio = NULL, exclude = c("B-value", "Spending", "CP", "CP H1", "PP", "No futility"), r = 18, ...) {
   k <- x$k
   if (is.null(Nname)) {
     if (x$n.fix == 1) {
@@ -482,46 +492,64 @@ gsBoundSummary0 <- function(
   }
   if (x$test.type %in% c(7, 8)) {
     pframe3 <- NULL
-    for (i in 1:length(x$theta)) pframe3 <- rbind(pframe3, data.frame("Harm" = cumsum(x$harm$prob[, i])))
+    for (theta_index in seq_along(x$theta)) {
+      pframe3 <- rbind(pframe3, data.frame("Harm" = cumsum(x$harm$prob[, theta_index])))
+    }
     pframe <- data.frame(pframe, pframe3)
+    if (!("No futility" %in% exclude)) {
+      harm_probability <- gsProbability(
+        k = x$k, theta = x$theta, n.I = x$n.I,
+        a = x$harm$bound, b = x$upper$bound, r = r
+      )$lower$prob
+      no_futility <- pframe
+      no_futility$Value <- sub("P(Cross)", "P(Cross, no futility)", pframe$Value, fixed = TRUE)
+      no_futility[c("Efficacy", "Futility")] <- NA_real_
+      no_futility$Harm <- unlist(lapply(seq_along(x$theta), function(theta_index) {
+        cumsum(harm_probability[, theta_index])
+      }), use.names = FALSE)
+      pframe <- rbind(pframe, no_futility)
+    }
   }
-  if (x$k > 1) {
-    # conditional power at bound, theta=hat(theta)
-    cp <- data.frame(gsBoundCP(x, r = r))
-    # conditional power at bound, theta=theta[1]
-    cp1 <- data.frame(gsBoundCP(x, theta = x$delta, r = r))
+  cp_at <- function(theta, label) {
+    cp <- data.frame(gsBoundCP(x, theta = theta, r = r))
     if (x$test.type %in% c(7, 8)) {
       colnames(cp) <- c("Futility", "Efficacy", "Harm")
-      colnames(cp1) <- c("Futility", "Efficacy", "Harm")
     } else if (x$test.type > 1) {
       colnames(cp) <- c("Futility", "Efficacy")
-      colnames(cp1) <- c("Futility", "Efficacy")
     } else {
       colnames(cp) <- "Efficacy"
-      colnames(cp1) <- "Efficacy"
     }
-    cp <- data.frame(cp, "Value" = "CP", i = seq_len(x$k - 1))
-    cp1 <- data.frame(cp1, "Value" = "CP H1", i = seq_len(x$k - 1))
-  } else {
+    data.frame(cp, "Value" = label, i = seq_len(x$k - 1))
+  }
+  if ("CP" %in% exclude || x$k == 1) {
     cp <- NULL
+  } else {
+    cp <- cp_at("thetahat", "CP")
+  }
+  if ("CP H1" %in% exclude || x$k == 1) {
     cp1 <- NULL
+  } else {
+    cp1 <- cp_at(x$delta, "CP H1")
   }
   if ("PP" %in% exclude || x$k == 1) {
     pp <- NULL
   } else {
-    # predictive probability
-    Efficacy <- as.vector(1:(x$k - 1))
-    for (i in 1:(x$k - 1)) Efficacy[i] <- gsPP(x = x, i = i, zi = x$upper$bound[i], theta = prior$z, wgts = prior$wgts, r = r, total = TRUE)
+    # predictive probability at each bound (NA where an analysis has no bound)
+    pp_at <- function(bound) {
+      vapply(seq_len(x$k - 1), function(i) {
+        if (!is.finite(bound[i])) return(NA_real_)
+        gsPP(x = x, i = i, zi = bound[i], theta = prior$z, wgts = prior$wgts, r = r, total = TRUE)
+      }, numeric(1))
+    }
+    Efficacy <- pp_at(x$upper$bound)
     if (x$test.type > 1) {
-      Futility <- Efficacy
-      for (i in 1:(x$k - 1)) Futility[i] <- gsPP(x = x, i = i, zi = x$lower$bound[i], theta = prior$z, wgts = prior$wgts, r = r, total = TRUE)
+      Futility <- pp_at(x$lower$bound)
     } else {
       Futility <- NULL
     }
     # Harm PP for test.type 7/8
     if (x$test.type %in% c(7, 8)) {
-      HarmPP <- as.vector(1:(x$k - 1))
-      for (i in 1:(x$k - 1)) HarmPP[i] <- gsPP(x = x, i = i, zi = x$harm$bound[i], theta = prior$z, wgts = prior$wgts, r = r, total = TRUE)
+      HarmPP <- pp_at(x$harm$bound)
     } else {
       HarmPP <- NULL
     }
@@ -562,34 +590,35 @@ gsBoundSummary0 <- function(
   statframe <- statframe[!(statframe$Value %in% exclude), ]
   # sort by analysis
   statframe <- statframe[order(statframe$i), ]
-  # add analysis and timing
-  statframe$Analysis <- ""
+  # Build annotations independently of the selected boundary statistics.
+  # A block must accommodate the longer of the two columns of information.
   aname <- paste("IA ", 1:x$k, ": ", round(100 * x$timing, 0), "%", sep = "")
   aname[x$k] <- "Final"
-  statframe[statframe$Value == statframe$Value[1], ]$Analysis <- aname
+  annotations <- as.list(aname)
   # sample size, events or information at analyses
   if (!("gsSurv" %in% class(x))) {
     if (x$n.fix > 1) N <- ceiling(x$n.I) else N <- round(x$n.I, 2)
     if (Nname == "Information") N <- round(x$n.I, 2)
     # Check if calendar time T is provided (for non-gsSurv objects like gsNB)
     if (inherits(x, "gsNB") && !is.null(x$T)) {
-      nstat <- 3
       Time <- round(x$T, tdigits)
-      statframe[statframe$Value == statframe$Value[3], ]$Analysis <- paste(timename, ": ", as.character(Time), sep = "")
-    } else {
-      nstat <- 2
     }
   } else {
-    nstat <- 4
     event_counts <- gsRoundNearInteger(x$n.I)
-    statframe[statframe$Value == statframe$Value[3], ]$Analysis <- paste("Events:", ceiling(event_counts))
     experimental_n <- gsRoundNearInteger(rowSums(x$eNE))
     control_n <- gsRoundNearInteger(rowSums(x$eNC))
     if (x$ratio == 1) N <- 2 * ceiling(experimental_n) else N <- ceiling(experimental_n) + ceiling(control_n)
     Time <- round(x$T, tdigits)
-    statframe[statframe$Value == statframe$Value[4], ]$Analysis <- paste(timename, ": ", as.character(Time), sep = "")
   }
-  statframe[statframe$Value == statframe$Value[2], ]$Analysis <- paste(Nname, ": ", N, sep = "")
+  for (i in seq_len(k)) {
+    annotations[[i]] <- c(annotations[[i]], paste0(Nname, ": ", N[i]))
+    if (inherits(x, "gsSurv")) {
+      annotations[[i]] <- c(annotations[[i]], paste("Events:", ceiling(event_counts[i])))
+    }
+    if (inherits(x, "gsSurv") || (inherits(x, "gsNB") && !is.null(x$T))) {
+      annotations[[i]] <- c(annotations[[i]], paste0(timename, ": ", Time[i]))
+    }
+  }
   # add POS and predictive POS, if requested
   if (POS) {
     if (x$k == 1) {
@@ -598,9 +627,9 @@ gsBoundSummary0 <- function(
           prior$z * sqrt(x$n.I[1]) - x$upper$bound[1]
         )
       )
-      statframe$Analysis[nrow(statframe)] <- paste0(
+      annotations[[1]] <- c(annotations[[1]], paste0(
         "Trial POS: ", round(100 * trial_pos, 1), "%"
-      )
+      ))
     } else {
       ppos <- rep("", x$k)
       for (i in seq_len(x$k - 1)) {
@@ -613,18 +642,31 @@ gsBoundSummary0 <- function(
           sep = ""
         )
       }
-      statframe[statframe$Value == statframe$Value[nstat + 1], ]$Analysis <- ppos
-      statframe[nstat + 2, ]$Analysis <- ppos[1]
-      statframe[nstat + 1, ]$Analysis <- paste(
+      annotations[[1]] <- c(annotations[[1]], paste(
         "Trial POS: ",
         as.character(round(100 * gsPOS(
           x = x, theta = prior$z, wgts = prior$wgts
         ), 1)),
         "%",
         sep = ""
-      )
+      ))
+      for (i in seq_len(k - 1L)) annotations[[i]] <- c(annotations[[i]], ppos[i])
     }
   }
+  blocks <- lapply(seq_len(k), function(i) {
+    block <- statframe[statframe$i == i, , drop = FALSE]
+    n <- max(nrow(block), length(annotations[[i]]))
+    if (n > nrow(block)) {
+      pad <- statframe[rep(NA_integer_, n - nrow(block)), , drop = FALSE]
+      pad$Value <- ""
+      pad$i <- i
+      block <- rbind(block, pad)
+    }
+    block$Analysis <- c(annotations[[i]], rep("", n - length(annotations[[i]])))
+    block
+  })
+  statframe <- do.call(rbind, blocks)
+  rownames(statframe) <- NULL
   # add futility and harm columns to data frame
   if (x$test.type %in% c(7, 8)) {
     # Order: Harm, Futility, Efficacy
@@ -663,6 +705,12 @@ gsBoundSummary0 <- function(
 
   class(rval) <- c("gsBoundSummary", "data.frame")
   attr(rval, "analysis_i") <- analysis_i
+  if (any(grepl("^P\\(Cross, no futility\\)", rval$Value))) {
+    attr(rval, "footnote") <- paste(
+      "No-futility rows give harm crossing probabilities ignoring futility stopping, retaining earlier harm and efficacy stops.",
+      "They are not actual stopping probabilities and must not be added to other boundary probabilities."
+    )
+  }
   if ("gsSurv" %in% class(x) && !is.null(x$method)) {
     attr(rval, "method") <- x$method
   }
@@ -670,6 +718,12 @@ gsBoundSummary0 <- function(
 }
 # gsBoundSummary roxy [sinew] ----
 #' @title Bound Summary and Z-transformations
+#' @details For survival designs, \code{summary()} identifies the stored
+#' sample size/power calculation method, when available. The method is not
+#' displayed by \code{gsBoundSummary()}. Each analysis block accommodates
+#' both its annotations and the selected boundary statistics, padding the
+#' shorter side. Padding has an empty \code{Value} and missing numeric values;
+#' the print method displays these cells as blanks.
 #' @description  A tabular summary of a group sequential design's bounds and their properties
 #' are often useful. The 'vintage' \code{print.gsDesign()} function provides a
 #' complete but minimally formatted summary of a group sequential design
@@ -725,10 +779,21 @@ gsBoundSummary0 <- function(
 #' computed instead by \code{gsHR()} to be consistent with
 #' \code{plot.gsDesign()}. Similarly, the value is computed by \code{gsRR()}
 #' when the relative risk is the natural parameter.
+#' For HR summaries with \code{logdelta = TRUE} (or class \code{gsSurv}),
+#' missing \code{x$hr0} and \code{x$hr} are recovered from
+#' \code{exp(x$delta0)} and \code{exp(x$delta1)}, respectively, when finite
+#' and positive. This preserves the null HR and effect direction when a
+#' survival design is reconstructed with \code{gsDesign()}. Explicit HR
+#' fields take precedence. If the null HR cannot be recovered, a warning
+#' is issued and HR at bound calculations assume \code{hr0 = 1}.
 #'
 #' \code{Spending: }Incremental error spending at each given analysis. For
 #' asymmetric designs, futility bound will have beta-spending summarized.
 #' Efficacy bound always has alpha-spending summarized.
+#' For types 7 and 8, harm spending is calibrated under the null ignoring
+#' futility stopping (but retaining efficacy stopping); capping at an active
+#' futility bound can reduce attained spending. It need not equal the
+#' increment in the reported harm crossing probability.
 #'
 #' \code{B-value: }\code{sqrt(t)*Z} where \code{t} is the proportion of
 #' information at the analysis divided by the final analysis planned
@@ -749,11 +814,27 @@ gsBoundSummary0 <- function(
 #' \code{x}, the probability of crossing either bound given that treatment
 #' effect is computed. This value is cumulative for each bound. For example,
 #' the probability of crossing the efficacy bound at or before the analysis of
-#' interest. For test types 7 and 8, harm, futility, and efficacy crossing
-#' probabilities are mutually exclusive. Every characteristic for a bound,
+#' interest. All boundary crossing probabilities assume all active
+#' stopping rules are followed, including futility for a non-binding design.
+#' Every characteristic for a bound,
 #' including its cumulative crossing probability, is shown as \code{NA} at an
 #' analysis where that bound is inactive. The underlying probability arrays on
 #' \code{x} retain the cumulative crossing information.
+#'
+#' \code{P(Cross, no futility): }Optional rows for types 7 and 8, omitted
+#' by default through \code{exclude = "No futility"}. These rows contain
+#' only Harm values: crossing probabilities at the fixed design boundaries
+#' with futility stopping ignored, retaining earlier harm and efficacy stops.
+#' Under the null, these describe the harm calibration probability, which may
+#' fall below cumulative spending when a cap binds; any shortfall is carried
+#' to later active harm looks. Under other parameter values, they describe
+#' a hypothetical monitoring procedure, not a calibration target or the
+#' actual stopping probability. Do not add these values to ordinary
+#' \code{P(Cross)} values. Console, \code{lt()}, RTF, and \code{xprint()}
+#' output include an explanatory note when these rows are requested.
+#' For example, use
+#' \code{exclude = c("B-value", "Spending", "CP", "CP H1", "PP")}
+#' to add these rows while retaining the other default exclusions.
 #'
 #' @param x An item of class \code{gsDesign} or \code{gsSurv}, except for
 #' \code{print.gsBoundSummary()} where \code{x} is an object created by
@@ -800,6 +881,11 @@ gsBoundSummary0 <- function(
 #' @param exclude A list of test statistics to be excluded from design boundary
 #' summary produced; see details or examples for a list of all possible output
 #' values. A value of \code{NULL} produces all available summaries.
+#' The default includes \code{"No futility"}, suppressing the optional
+#' harm calibration rows; omit this entry to request them.
+#' Excluded conditional and predictive power quantities are not computed.
+#' @param add.to.row Optional row additions passed to \code{xtable::print.xtable()}.
+#' The no-futility explanation, when present, is appended to these additions.
 #' @param POS This is an indicator of whether or not probability of success
 #' (POS) should be estimated at baseline or at each interim based on the prior
 #' distribution input in \code{prior}. The prior probability of success before
@@ -817,8 +903,8 @@ gsBoundSummary0 <- function(
 #' efficacy bound
 #' columns are headed by individual alpha levels. The alpha level of the input
 #' design is always included as the first column. Alternate alpha levels retain
-#' the efficacy testing schedule in \code{x$testUpper}. Binding lower-bound
-#' designs, including test type 7, are not supported for alternate-alpha
+#' the efficacy testing schedule in \code{x$testUpper}. Binding lower bound
+#' designs, including test type 7, are not supported for alternate alpha
 #' summaries because they do not satisfy the non-binding framework used for
 #' Maurer--Bretz graphical multiple testing.
 #' @param row.names indicator of whether or not to print row names
@@ -956,12 +1042,25 @@ gsBoundSummary <- function(
     prior = normalGrid(mu = x$delta / 2, sigma = 10 / sqrt(x$n.fix)),
     POS = FALSE,
     ratio = NULL,
-    exclude = c("B-value", "Spending", "CP", "CP H1", "PP"),
+    exclude = c("B-value", "Spending", "CP", "CP H1", "PP", "No futility"),
     r = 18,
     alpha = NULL,
     ...) {
-  if (gsBoundSummaryUsesHR(x, deltaname) && is.null(x$hr0)) {
-    warning("gsBoundSummary: hr0 is not present; using hr0 = 1 for HR at bound calculations.", call. = FALSE)
+  if (gsBoundSummaryUsesHR(x, deltaname)) {
+    # gsDesign() retains natural scale parameters, but not survival HR fields.
+    # Only interpret these as log HRs when the summary uses the log scale.
+    if (logdelta || inherits(x, "gsSurv")) {
+      for (field in c("hr0", "hr")) {
+        delta <- x[[if (field == "hr0") "delta0" else "delta1"]]
+        if (is.null(x[[field]]) && is.numeric(delta) && length(delta) == 1L &&
+            is.finite(delta) && is.finite(exp(delta)) && exp(delta) > 0) {
+          x[[field]] <- exp(delta)
+        }
+      }
+    }
+    if (is.null(x$hr0)) {
+      warning("gsBoundSummary: hr0 is not present; using hr0 = 1 for HR at bound calculations.", call. = FALSE)
+    }
   }
 
   # Get initial table
@@ -969,6 +1068,7 @@ gsBoundSummary <- function(
     x, deltaname, logdelta, Nname, digits, ddigits, tdigits, timename,
     exclude = exclude, POS = POS, ratio = ratio, r = r, prior = prior
   )
+  footnote <- attr(out, "footnote")
   analysis_i <- attr(out, "analysis_i")
   attr(out, "analysis_i") <- NULL
   # Return unchanged if alpha is NULL or if test.type is not supported
@@ -1040,6 +1140,9 @@ gsBoundSummary <- function(
 
     # Create design with new alpha and the original efficacy testing schedule
     y <- gsAlternateAlphaDesign(x = x, alpha = a, r = r)
+    # Retain recovered or explicitly supplied HR metadata at alternate alpha.
+    y$hr0 <- x$hr0
+    y$hr <- x$hr
 
     # Get summary for design with new alpha
     yout <- gsBoundSummary0(
@@ -1047,7 +1150,11 @@ gsBoundSummary <- function(
       # POS is only computed for original alpha level
       exclude = exclude, POS = FALSE, ratio = ratio, r = r, prior = prior
     )
-    out <- cbind(out, yout$Efficacy)
+    # POS annotations can require extra rows only in the original table.
+    # Match statistical rows within analyses instead of recycling columns.
+    row_match <- match(paste(analysis_i, out$Value),
+                       paste(attr(yout, "analysis_i"), yout$Value))
+    out <- cbind(out, yout$Efficacy[row_match])
     names(out)[ncol(out)] <- sprintf(efficacy_format, a)
 
     # now if test.type is not 1, we need to add futility bounds
@@ -1087,7 +1194,7 @@ gsBoundSummary <- function(
     }
   }
 
-  # Reapply the original efficacy schedule after alternate-alpha probability
+  # Reapply the original efficacy schedule after alternate alpha probability
   # rows are recomputed so no characteristic is reintroduced at a skipped look.
   inactive_upper <- which(gsBoundDisplayInactive(x$upper, x$testUpper))
   if (length(inactive_upper) > 0) {
@@ -1104,6 +1211,7 @@ gsBoundSummary <- function(
   }
 
   class(out) <- c("gsBoundSummary", "data.frame")
+  attr(out, "footnote") <- footnote
   return(out)
 }
 
@@ -1165,8 +1273,21 @@ gsAlternateAlphaDesign <- function(
 # xprint function [sinew] ----
 xprint <- function(x, include.rownames = FALSE,
                    hline.after = c(-1, which(x$Value == x[1, ]$Value) - 1, nrow(x)),
-                   ...) {
-  xtable::print.xtable(x, hline.after = hline.after, include.rownames = include.rownames, ...)
+                   add.to.row = NULL, ...) {
+  footnote <- attr(x, "footnote")
+  if (!is.null(footnote)) {
+    columns <- ncol(x) + as.integer(include.rownames)
+    html <- identical(list(...)$type, "html")
+    note <- if (html) {
+      sprintf('<tr><td colspan="%d">%s</td></tr>\n', columns, footnote)
+    } else {
+      sprintf("\\multicolumn{%d}{l}{\\parbox{0.95\\linewidth}{\\footnotesize %s}} \\\\\n", columns, footnote)
+    }
+    if (is.null(add.to.row)) add.to.row <- list(pos = list(), command = character())
+    add.to.row$pos <- c(add.to.row$pos, list(nrow(x)))
+    add.to.row$command <- c(add.to.row$command, note)
+  }
+  xtable::print.xtable(x, hline.after = hline.after, include.rownames = include.rownames, add.to.row = add.to.row, ...)
 }
 
 # print.gsBoundSummary roxy [sinew] ----
@@ -1174,11 +1295,16 @@ xprint <- function(x, include.rownames = FALSE,
 #' @rdname gsBoundSummary
 # print.gsBoundSummary function [sinew] ----
 print.gsBoundSummary <- function(x, row.names = FALSE, digits = 4, ...) {
-  method <- attr(x, "method", exact = TRUE)
-  if (!is.null(method)) {
-    cat("Method:", method, "\n")
+  if (any(x$Value == "")) {
+    display <- format.data.frame(x, digits = digits)
+    display[x$Value == "", setdiff(names(x), "Analysis")] <- ""
+    print.data.frame(display, row.names = row.names, ...)
+  } else {
+    print.data.frame(x, row.names = row.names, digits = digits, ...)
   }
-  print.data.frame(x, row.names = row.names, digits = digits, ...)
+  footnote <- attr(x, "footnote")
+  if (!is.null(footnote)) cat("\n", paste(strwrap(footnote), collapse = "\n"), "\n", sep = "")
+  invisible(x)
 }
 
 # gsLegendText function [sinew] ----

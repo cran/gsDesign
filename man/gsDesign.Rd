@@ -10,7 +10,7 @@ gsDesign(
   test.type = 4,
   alpha = 0.025,
   beta = 0.1,
-  astar = 0,
+  astar = 0.1,
   delta = 0,
   n.fix = 1,
   timing = 1,
@@ -18,7 +18,7 @@ gsDesign(
   sfupar = -4,
   sfl = sfHSD,
   sflpar = -2,
-  sfharm = sfHSD,
+  sfharm = sfLDPocock,
   sfharmparam = -2,
   tol = 1e-06,
   r = 18,
@@ -64,12 +64,21 @@ lower bound spending under the null hypothesis with non-binding lower bound
 \item{beta}{Type II error, default value is 0.1 (90\% power).}
 
 \item{astar}{Total spending for the lower (test.type 5 or 6) or harm
-(test.type 7 or 8) bound under the null hypothesis. Default is 0.
+(test.type 7 or 8) bound under the null hypothesis. Default is 0.1.
 For \code{test.type} 5 or 6, \code{astar} specifies the total probability
-of crossing a lower bound at all analyses combined.
-For \code{test.type} 7 or 8, \code{astar} specifies the total probability
-of crossing the harm bound at all analyses combined under the null hypothesis.
-If \code{astar = 0}, it will be changed to \eqn{1 - }\code{alpha}.}
+of crossing a lower bound at all analyses combined. Specify
+\eqn{1 - }\code{alpha} for the earlier default, under which the lower and
+upper bounds meet at the final analysis.
+For \code{test.type} 7 or 8, \code{astar} specifies total harm spending
+under the null, calibrated ignoring futility stopping but retaining efficacy
+stopping. The input \code{astar = 0} is deprecated: for types 5 to 8 it
+still selects \eqn{1 - }\code{alpha} for types 5 and 6 and \code{0.1} for
+types 7 and 8, with a warning, and is planned to become an error in a future
+release. It is ignored without a warning for types 1 to 4.
+Actual harm stopping probabilities account for futility and can be smaller
+than the spending targets. Capping harm at an active futility bound can also
+reduce attained spending. See the harm monitoring section in
+\code{\link{gsDesign}}.}
 
 \item{delta}{Effect size for theta under alternative hypothesis. This can be
 set to the standardized effect size to generate a sample size if
@@ -119,10 +128,10 @@ rate than the default for the upper bound.}
 
 \item{sfharm}{A spending function for the harm bound, used with
 \code{test.type = 7} or \code{test.type = 8}.
-Default is \code{sfHSD}. See \code{\link{spendingFunction}} for details.}
+Default is \code{sfLDPocock}. See \code{\link{spendingFunction}} for details.}
 
 \item{sfharmparam}{Real value, default is \eqn{-2}. Parameter for the harm
-bound spending function \code{sfharm}.}
+bound spending function \code{sfharm}; ignored by \code{sfLDPocock}.}
 
 \item{tol}{Tolerance for error (default is 0.000001). Normally this will not
 be changed by the user.  This does not translate directly to number of
@@ -134,7 +143,9 @@ Turnbull (2000). Grid points are spread out in the tails for accurate
 probability calculations. Larger values provide more grid points and greater
 accuracy but slow down computation. Jennison and Turnbull (p. 350) note an
 accuracy of \eqn{10^{-6}} with \code{r = 16}. This parameter is normally
-not changed by users.}
+not changed by users. With \code{options(gsDesign.quadrature = "gl")}
+(see the section on numerical integration below) \code{r} scales the
+number of Gauss-Legendre nodes relative to its default.}
 
 \item{n.I}{Used for re-setting bounds when timing of analyses changes from
 initial design; see examples.}
@@ -188,7 +199,7 @@ Must be \code{TRUE} at the final analysis to achieve targeted power.
 At each analysis, at least one of \code{testUpper}, \code{testLower}, or
 \code{testHarm} must be \code{TRUE}.
 Where \code{testUpper} is \code{FALSE}, the upper bound is set to
-\code{+20} (effectively \code{Inf}) and displayed as \code{NA} in output.}
+\code{+Inf} and displayed as \code{NA} in output.}
 
 \item{testLower}{Indicator of which analyses should include a lower
 (futility) bound.
@@ -199,7 +210,7 @@ Ignored for \code{test.type} 1 (one-sided, no lower bound).
 Overridden to all \code{TRUE} for \code{test.type} 2 (symmetric).
 For \code{test.type} 3--8, at least one analysis must be \code{TRUE}.
 Where \code{testLower} is \code{FALSE}, the lower bound is set to
-\code{-20} (effectively \code{-Inf}) and displayed as \code{NA} in output.}
+\code{-Inf} and displayed as \code{NA} in output.}
 
 \item{testHarm}{Indicator of which analyses should include a harm bound.
 A single value of \code{TRUE} (default) indicates all analyses have a
@@ -208,9 +219,9 @@ Otherwise, a logical vector of length \code{k}.
 Only used for \code{test.type} 7 or 8; at least one analysis must be
 \code{TRUE} for those types.
 Where \code{testHarm} is \code{FALSE}, the harm bound is set to
-\code{-20} (effectively \code{-Inf}) and the bound is displayed as
-\code{NA} in output. Cumulative harm crossing probability from earlier
-analyses is still displayed.}
+\code{-Inf} and the bound is displayed as
+\code{NA} in output, including cumulative crossing probabilities at that
+inactive look. Earlier crossings remain in the design probability arrays.}
 
 \item{x}{An \R object of class found among \code{methods(xtable)}.  See
     below on how to write additional method functions for \code{xtable}.}
@@ -277,8 +288,10 @@ An object of the class \code{gsDesign}. This class has the following
 elements and upon return from \code{gsDesign()} contains: \item{k}{As
 input.} \item{test.type}{As input.} \item{alpha}{As input.} \item{beta}{As
 input.} \item{astar}{As input, except when \code{test.type=5} or \code{6}
-and \code{astar} is input as 0; in this case \code{astar} is changed to
-\code{1-alpha}.} \item{delta}{The standardized effect size for which the
+and \code{astar} is input as the deprecated value 0; in this case
+\code{astar} is changed to \code{1-alpha}; for types 7 and 8, input 0 is
+changed to \code{0.1}.}
+\item{delta}{The standardized effect size for which the
 design is powered. Will be as input to \code{gsDesign()} unless it was input
 as 0; in that case, value will be computed to give desired power for fixed
 design with input sample size \code{n.fix}.} \item{n.fix}{Sample size
@@ -319,7 +332,8 @@ hypothesis. For \code{test.type=1}, output value is \code{NULL}. See
 \code{test.type=7} or \code{8}, crossing probabilities exclude harm
 crossings.} \item{harm}{Harm bound spending function, boundary, and crossing
 probabilities at each analysis for \code{test.type=7} or \code{8}. Harm,
-lower, and upper crossing probabilities are mutually exclusive.}
+lower, and upper crossing probabilities are mutually exclusive and include
+futility stopping, unlike the harm spending calibration.}
 \item{theta}{Standarized
 effect size under null (0) and alternate hypothesis. If \code{delta} is
 input, \code{theta[1]=delta}. If \code{n.fix} is input, \code{theta[1]} is
@@ -383,16 +397,85 @@ the maximum sample size through an iterative process for all options. Since
 options 3 and 4 must compute boundary crossing probabilities under both the
 null and alternative hypotheses, deriving these designs can take longer than
 other options. Options 5 and 6 compute lower bound spending under the null
-hypothesis. Options 7 and 8 add a harm bound to beta-spending futility:
+hypothesis. Options 7 and 8 add a harm bound to beta spending futility:
 option 7 treats both futility and harm bounds as binding for Type I error,
 while option 8 treats both as non-binding. Futility and harm are mutually
-exclusive lower-tail stopping outcomes with separately specified spending
+exclusive lower tail stopping outcomes with separately specified spending
 functions.
 }
 \note{
 The gsDesign technical manual is available at
   \url{https://keaven.github.io/gsd-tech-manual/}.
 }
+\section{Numerical integration}{
+
+Boundary crossing probabilities are computed by the recursive numerical
+integration of Jennison and Turnbull (2000, Chapter 19). By default the
+integration grid of that chapter is used (Simpson's rule on \code{12 r - 3}
+points concentrated around the mean of the test statistic), which gives
+probabilities accurate to about \eqn{10^{-7}} with the default
+\code{r = 18}. Setting \code{options(gsDesign.quadrature = "gl")} switches
+all computations (\code{gsDesign()}, \code{gsProbability()},
+\code{gsBound()}, \code{gsBound1()}, \code{gsDensity()} and everything
+built on them) to Gauss-Legendre quadrature on the continuation region of
+each analysis, with a number of nodes that adapts to the width of the
+region relative to the neighboring information increments. In benchmarked
+designs this is several times faster and accurate to about \eqn{10^{-12}},
+with differences from the default grid within the accuracy of that grid.
+The rule uses at most 992 nodes, so extremely small information increments
+can reduce accuracy. \code{normalGrid()} always returns the Jennison and
+Turnbull grid.
+}
+
+\section{Harm monitoring}{
+
+For types 7 and 8, harm spending is calibrated under the null as if futility
+stopping were ignored. Earlier harm and efficacy stops are retained.
+This convention is separate from binding versus non-binding efficacy
+calibration: type 7 protects alpha assuming both lower stopping rules are
+followed, whereas type 8 protects alpha even if they are ignored.
+Reported \code{harm$prob}, power, expected information, and ordinary
+\code{gsBoundSummary()} crossing probabilities assume all active stopping
+rules are followed. Thus actual harm probabilities may be smaller than
+\code{cumsum(harm$spend)}. Where both lower bounds are active, harm is capped
+at futility to retain their ordering. All type 7 and 8 designs use the
+joint cumulative spending calibration: a shortfall caused by capping is
+carried forward to later active harm analyses. Capping may still prevent
+full spending if the remaining active analyses cannot attain the target.
+Optional \code{P(Cross, no futility)} rows in \code{gsBoundSummary()}
+describe the calibration procedure separately; see that function for
+their interpretation and how to request them.
+
+Types 5 and 7 use the same null spending construction for the lower and
+harm bounds, respectively; the corresponding non-binding pair is 6 and 8.
+Match \code{astar}, \code{sfl}/\code{sflpar} to
+\code{sfharm}/\code{sfharmparam}, spending times, active lower/harm looks,
+and information fractions. The bounds agree when efficacy bounds also
+match and harm is not capped at futility. Additional binding futility in
+type 7 can change the efficacy bounds. All four types default to
+\code{astar = 0.1}.
+
+The defaults \code{astar = 0.1} and
+\code{sfharm = sfLDPocock} provide relatively early spending and aim to flag
+moderately small one-sided p-values favoring harm. At harm boundary \eqn{h},
+that nominal p-value is \eqn{\Phi(h)}, not the cumulative spending and not
+the efficacy direction p-value displayed by \code{gsBoundSummary()}.
+There is no fixed nominal p-value cutoff guaranteed at every analysis.
+With more analyses, a larger total harm spending \code{astar} may be desired
+to retain similarly permissive nominal harm thresholds, at the cost of more
+false harm signals under the null. This changes harm spending, not futility
+beta spending. Inspect the resulting nominal thresholds for the actual
+analysis schedule. See \code{vignette("HarmBound")} for examples.
+
+A central 80\% repeated confidence interval uses 0.10 in each tail. A harm
+total \code{astar = 0.1} matches that budget only nominally; it is not
+equality of numerical cutoffs, because stopping conventions differ, and the
+0.025 efficacy and 0.10 harm allocations of a design do not form a central
+80\% interval. For exact binomial repeated intervals with Pocock spending
+at 0.10 per tail, event- or calendar-based spending clocks, and a scheduled
+final review, see \code{\link{repeatedCIBinomialExact}}.
+}
+
 \examples{
 library(ggplot2)
 #  symmetric, 2-sided design with O'Brien-Fleming-like boundaries

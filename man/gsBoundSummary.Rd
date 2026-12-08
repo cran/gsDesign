@@ -29,7 +29,7 @@ gsBoundSummary(
   prior = normalGrid(mu = x$delta/2, sigma = 10/sqrt(x$n.fix)),
   POS = FALSE,
   ratio = NULL,
-  exclude = c("B-value", "Spending", "CP", "CP H1", "PP"),
+  exclude = c("B-value", "Spending", "CP", "CP H1", "PP", "No futility"),
   r = 18,
   alpha = NULL,
   ...
@@ -39,6 +39,7 @@ xprint(
   x,
   include.rownames = FALSE,
   hline.after = c(-1, which(x$Value == x[1, ]$Value) - 1, nrow(x)),
+  add.to.row = NULL,
   ...
 )
 
@@ -126,7 +127,10 @@ bound.}
 
 \item{exclude}{A list of test statistics to be excluded from design boundary
 summary produced; see details or examples for a list of all possible output
-values. A value of \code{NULL} produces all available summaries.}
+values. A value of \code{NULL} produces all available summaries.
+The default includes \code{"No futility"}, suppressing the optional
+harm calibration rows; omit this entry to request them.
+Excluded conditional and predictive power quantities are not computed.}
 
 \item{r}{See \code{\link{gsDesign}}. This is an integer used to control the
 degree of accuracy of group sequential calculations which will normally not
@@ -137,8 +141,8 @@ for. Only works with non-binding test types 1, 4, 6, and 8. If specified,
 efficacy bound
 columns are headed by individual alpha levels. The alpha level of the input
 design is always included as the first column. Alternate alpha levels retain
-the efficacy testing schedule in \code{x$testUpper}. Binding lower-bound
-designs, including test type 7, are not supported for alternate-alpha
+the efficacy testing schedule in \code{x$testUpper}. Binding lower bound
+designs, including test type 7, are not supported for alternate alpha
 summaries because they do not satisfy the non-binding framework used for
 Maurer--Bretz graphical multiple testing.}
 
@@ -148,6 +152,9 @@ output.}
 \item{hline.after}{table lines after which horizontal separation lines
 should be set; default is to put lines between each analysis as well as at
 the top and bottom of the table.}
+
+\item{add.to.row}{Optional row additions passed to \code{xtable::print.xtable()}.
+The no-futility explanation, when present, is appended to these additions.}
 
 \item{row.names}{indicator of whether or not to print row names}
 
@@ -246,10 +253,21 @@ specifies \code{logdelta=TRUE}. In the case of hazard ratios, the value is
 computed instead by \code{gsHR()} to be consistent with
 \code{plot.gsDesign()}. Similarly, the value is computed by \code{gsRR()}
 when the relative risk is the natural parameter.
+For HR summaries with \code{logdelta = TRUE} (or class \code{gsSurv}),
+missing \code{x$hr0} and \code{x$hr} are recovered from
+\code{exp(x$delta0)} and \code{exp(x$delta1)}, respectively, when finite
+and positive. This preserves the null HR and effect direction when a
+survival design is reconstructed with \code{gsDesign()}. Explicit HR
+fields take precedence. If the null HR cannot be recovered, a warning
+is issued and HR at bound calculations assume \code{hr0 = 1}.
 
 \code{Spending: }Incremental error spending at each given analysis. For
 asymmetric designs, futility bound will have beta-spending summarized.
 Efficacy bound always has alpha-spending summarized.
+For types 7 and 8, harm spending is calibrated under the null ignoring
+futility stopping (but retaining efficacy stopping); capping at an active
+futility bound can reduce attained spending. It need not equal the
+increment in the reported harm crossing probability.
 
 \code{B-value: }\code{sqrt(t)*Z} where \code{t} is the proportion of
 information at the analysis divided by the final analysis planned
@@ -270,11 +288,35 @@ value. \code{P{Cross if delta=xx}: }For each of the parameter values in
 \code{x}, the probability of crossing either bound given that treatment
 effect is computed. This value is cumulative for each bound. For example,
 the probability of crossing the efficacy bound at or before the analysis of
-interest. For test types 7 and 8, harm, futility, and efficacy crossing
-probabilities are mutually exclusive. Every characteristic for a bound,
+interest. All boundary crossing probabilities assume all active
+stopping rules are followed, including futility for a non-binding design.
+Every characteristic for a bound,
 including its cumulative crossing probability, is shown as \code{NA} at an
 analysis where that bound is inactive. The underlying probability arrays on
 \code{x} retain the cumulative crossing information.
+
+\code{P(Cross, no futility): }Optional rows for types 7 and 8, omitted
+by default through \code{exclude = "No futility"}. These rows contain
+only Harm values: crossing probabilities at the fixed design boundaries
+with futility stopping ignored, retaining earlier harm and efficacy stops.
+Under the null, these describe the harm calibration probability, which may
+fall below cumulative spending when a cap binds; any shortfall is carried
+to later active harm looks. Under other parameter values, they describe
+a hypothetical monitoring procedure, not a calibration target or the
+actual stopping probability. Do not add these values to ordinary
+\code{P(Cross)} values. Console, \code{lt()}, RTF, and \code{xprint()}
+output include an explanatory note when these rows are requested.
+For example, use
+\code{exclude = c("B-value", "Spending", "CP", "CP H1", "PP")}
+to add these rows while retaining the other default exclusions.
+}
+\details{
+For survival designs, \code{summary()} identifies the stored
+sample size/power calculation method, when available. The method is not
+displayed by \code{gsBoundSummary()}. Each analysis block accommodates
+both its annotations and the selected boundary statistics, padding the
+shorter side. Padding has an empty \code{Value} and missing numeric values;
+the print method displays these cells as blanks.
 }
 \note{
 The gsDesign technical manual is available at

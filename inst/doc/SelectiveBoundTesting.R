@@ -1,3 +1,12 @@
+## ----cran-check, include = FALSE------------------------
+# R CMD check re-builds vignettes only to check that they build; the
+# installed vignettes come from R CMD build and keep their full output.
+# Skip evaluation in that re-build unless NOT_CRAN is "true".
+if (nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_")) &&
+  !identical(Sys.getenv("NOT_CRAN"), "true")) {
+  knitr::knit_exit()
+}
+
 ## ----include=FALSE------------------------------------------------
 knitr::opts_chunk$set(
   collapse = TRUE,
@@ -15,6 +24,7 @@ options(width = 68)
 ## ----echo=FALSE, message=FALSE, warning=FALSE---------------------
 library(gsDesign)
 library(knitr)
+library(lt)
 
 ## -----------------------------------------------------------------
 survival_time <- c(0, 12, 24, 36)
@@ -50,7 +60,7 @@ x1 <- do.call(gsSurv, c(survival_args, list(
 )))
 
 ## -----------------------------------------------------------------
-gsBoundSummary(x1, exclude = NULL) |> gt::gt()
+gsBoundSummary(x1, exclude = NULL) |> lt()
 
 ## -----------------------------------------------------------------
 xs <- do.call(gsSurv, c(survival_args, list(
@@ -60,7 +70,7 @@ xs <- do.call(gsSurv, c(survival_args, list(
   testLower = c(TRUE, TRUE, FALSE)
 )))
 gsBoundSummary(xs, exclude = NULL) |>
-  gt::gt()
+  lt()
 
 ## -----------------------------------------------------------------
 # Harm bound design with harm monitoring only at IA1 and IA2
@@ -72,7 +82,7 @@ xh <- do.call(gsSurv, c(survival_args, list(
   testUpper = c(FALSE, TRUE, TRUE),
   testHarm = c(TRUE, TRUE, FALSE)
 )))
-gsBoundSummary(xh, exclude = NULL) |> gt::gt()
+gsBoundSummary(xh, exclude = NULL) |> lt()
 
 ## -----------------------------------------------------------------
 common_harm_args <- c(survival_args, list(
@@ -114,7 +124,10 @@ harm_comparison <- data.frame(
   `Both final lower bounds skipped` = x_matched_lower$harm$bound,
   check.names = FALSE
 )
-kable(harm_comparison, digits = 3, caption = "Harm bounds by final-analysis testing schedule")
+harm_comparison |>
+  lt() |>
+  lt_format(columns = 2:4, decimals = 3) |>
+  lt_header("Harm bounds by final analysis testing schedule")
 
 ## -----------------------------------------------------------------
 # Futility only at IA1; efficacy at IA2 and Final
@@ -123,7 +136,7 @@ x5 <- do.call(gsSurv, c(survival_args, list(
   testUpper = c(FALSE, TRUE, TRUE),
   testLower = c(TRUE, FALSE, FALSE)
 )))
-gsBoundSummary(x5, exclude = NULL) |> gt::gt()
+gsBoundSummary(x5, exclude = NULL) |> lt()
 
 ## ----error=TRUE---------------------------------------------------
 try({

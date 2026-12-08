@@ -8,7 +8,7 @@
 [![shinyapps.io](https://img.shields.io/badge/Shiny-shinyapps.io-blue)](https://rinpharma.shinyapps.io/gsdesign/)
 <!-- badges: end -->
 
-The gsDesign package supports group sequential clinical trial design, largely as presented in the book Group Sequential Methods with Applications to Clinical Trials by Christopher Jennison and Bruce Turnbull (Chapman and Hall/CRC, 2000).
+The gsDesign package supports group sequential clinical trial design, largely as presented in the book Group Sequential Methods with Applications to Clinical Trials by Christopher Jennison and Bruce Turnbull (Chapman and Hall/CRC, 2000) and its second edition, Group Sequential and Adaptive Methods for Clinical Trials (Chapman and Hall/CRC, 2025).
 An easy-to-use [web interface](https://rinpharma.shinyapps.io/gsdesign/) to both enable usage without coding and to generate code to be able to reproduce the design; this is being enhanced to support more features on an ongoing basis. See the [talk](https://www.youtube.com/watch?v=8uZRuvzma9M) presented at the R/Pharma Conference to get started with the web interface.
 With improving large language models since late 2025, updates and additions to the gsDesign package have accelerated.
 
@@ -35,10 +35,13 @@ Thus, the intent of the gsDesign package is to easily create, fully characterize
 
 ## A little history
 
-In 2026 we have updated survival sample size and power methods (`nSurv()` and `gsSurv()`) to allow methods by 1) Schoenfeld, 2) Freedman, and 3) Bernstein and Lagakos.
+See [A history of gsDesign](https://keaven.github.io/gsDesign/articles/gsDesignHistory.html)
+for a longer account of the methods, contributors, and software development.
+
+In 2026, we have updated survival sample size and power methods (`nSurv()` and `gsSurv()`) to allow methods by 1) Schoenfeld, 2) Freedman, and 3) Bernstein and Lagakos.
 While we still recommend the default Lachin and Foulkes method, these additions allow replication of results from other software.
 Updates in late 2018 and early 2019 largely enabled by Metrum Research Group (Devin Pastoor, Harsh Baid, Jonathan Sidi).
-These include, but are not limited to, converting unit testing to use testthat package as well as developing the github web pages and implementing covrpage to document unit testing. 
-Yilong Zhang implemented 3.1.1 continuous integration at github.
+These include, but are not limited to, converting unit testing to use testthat package as well as developing the GitHub web pages and implementing covrpage to document unit testing. 
+Yilong Zhang implemented 3.1.1 continuous integration on GitHub.
 2020 collaborations with Cytel, Inc. increased unit testing coverage to > 80% in version 3.2.0 from essential unit testing done long ago.
-Much earlier development, testing and documentation help were lead largely by Bill Constantine and Rich Calaway while they were with Revolution Computing. Thanks to John Lueders for his excellent and extensive collaboration building the Shiny app; more recent Shiny development done by Nan Xiao adds significant features such as saving and reloading designs and creating default Rmarkdown reports.
+Much earlier development, testing and documentation help were lead largely by Bill Constantine and Rich Calaway while they were with Revolution Computing. Thanks to John Lueders for his excellent and extensive collaboration building the Shiny app; more recent Shiny development done by Nan Xiao and Yihui Xie adds significant features such as saving and reloading designs and creating default R Markdown reports.

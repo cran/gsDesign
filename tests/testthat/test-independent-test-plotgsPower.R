@@ -36,7 +36,7 @@ test_that("plotgsPower: plots are correctly rendered, test.type = 1", {
     delta1 = 0.3, sfu = sfLDOF
   )
 
-  vdiffr::expect_doppelganger(
+  expect_plot_snapshot(
     "gsPower test type 1",
     plotgsPower(x = x)
   )
@@ -93,13 +93,13 @@ test_that("plotgsPower: plots are correctly rendered, test.type = 2", {
     beta = 0.1, delta1 = 0.3, sfu = sfLDOF
   )
 
-  vdiffr::expect_doppelganger(
+  expect_plot_snapshot(
     "gsPower test type 2",
     plotgsPower(x = x)
   )
 })
 
-test_that("plotgsPower includes harm in the futility-threshold curve", {
+test_that("plotgsPower includes harm in the futility threshold curve", {
   for (test_type in c(7, 8)) {
     x <- gsDesign(
       k = 3, test.type = test_type, alpha = 0.025, beta = 0.1,

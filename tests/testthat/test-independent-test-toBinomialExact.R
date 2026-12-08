@@ -1,7 +1,7 @@
 surv_design <- function(
     test.type = 4,
     testLower = TRUE,
-    astar = 0,
+    astar = if (test.type %in% 5:6) 0.975 else 0.1,
     testHarm = TRUE) {
   gsSurv(
     k = 3,
@@ -80,10 +80,10 @@ test_that("toBinomialExact validates inputs", {
 })
 
 test_that("toBinomialExact documents its test.type support matrix", {
-  expect_s3_class(toBinomialExact(surv_design(test.type = 1)), "gsBinomialExact")
-  expect_s3_class(toBinomialExact(surv_design(test.type = 4)), "gsBinomialExact")
-  expect_s3_class(toBinomialExact(surv_design(test.type = 6)), "gsBinomialExact")
-  expect_s3_class(toBinomialExact(surv_design(test.type = 8)), "gsBinomialExact")
+  expect_s3_class(toBinomialExact(surv_design(test.type = 1)), "gsBinomialExactSpending")
+  expect_s3_class(toBinomialExact(surv_design(test.type = 4)), "gsBinomialExactSpending")
+  expect_s3_class(toBinomialExact(surv_design(test.type = 6)), "gsBinomialExactSpending")
+  expect_s3_class(toBinomialExact(surv_design(test.type = 8)), "gsBinomialExactSpending")
 
   expected_reason <- c(
     `2` = "symmetric two-sided boundaries",
@@ -154,7 +154,30 @@ test_that("test.type 8 honors selective futility and harm looks", {
   expect_equal(result$upper$prob, result$futility$prob + result$harm$prob)
 })
 
-test_that("test.type 8 supports analysis-time overrides", {
+test_that("exact harm calibration ignores earlier futility stopping", {
+  design <- surv_design(test.type = 8, astar = .1, testLower = c(TRUE, FALSE, FALSE))
+  result <- toBinomialExact(design)
+  target <- design$harm$sf(design$astar, result$lsTime, design$harm$param)$spend
+  without_futility <- gsBinomialExact(
+    k = result$k, theta = result$theta[1], n.I = result$n.I,
+    a = result$lower$bound, b = result$harm$bound
+  )
+  expect_true(all(cumsum(without_futility$upper$prob[, 1]) <= target + 1e-10))
+  expect_lt(sum(result$harm$prob[, 1]), sum(without_futility$upper$prob[, 1]))
+  # At later looks no futility cap applies: the next more permissive integer
+  # harm cutoff must overspend the target under the no-futility recursion.
+  for (j in 2:result$k) {
+    h <- result$harm$bound[seq_len(j)]
+    h[j] <- h[j] - 1L
+    next_cutoff <- gsBinomialExact(
+      k = j, theta = result$theta[1], n.I = result$n.I[seq_len(j)],
+      a = result$lower$bound[seq_len(j)], b = h
+    )
+    expect_gt(sum(next_cutoff$upper$prob[, 1]), target[j])
+  }
+})
+
+test_that("test.type 8 supports analysis time overrides", {
   design <- surv_design(test.type = 8)
   observed <- c(20L, 55L, 75L)
   result <- toBinomialExact(
@@ -168,7 +191,7 @@ test_that("test.type 8 supports analysis-time overrides", {
 
   expect_equal(result$n.I, observed)
   expect_equal(result$alpha, 0.01)
-  expect_equal(result$astar, 0.99)
+  expect_equal(result$astar, 0.1)
   expect_equal(result$upper$prob, result$futility$prob + result$harm$prob)
 })
 
@@ -241,7 +264,7 @@ test_that("test.type 6 honors selective lower looks", {
   expect_equal(unname(result$upper$prob[2, ]), c(0, 0), tolerance = 1e-12)
 })
 
-test_that("test.type 6 supports alpha and spending-time overrides", {
+test_that("test.type 6 supports alpha and spending time overrides", {
   design_default <- surv_design(test.type = 6)
   observed <- c(20L, 55L, 75L)
   updated <- toBinomialExact(
@@ -392,4 +415,41 @@ test_that("toBinomialExact honors selective futility looks from gsSurv", {
   expect_true(result_sel$upper$bound[1] <= observed[1])
   expect_gte(result_sel$upper$bound[2], result_all$upper$bound[2])
   expect_gte(result_sel$upper$bound[3], result_all$upper$bound[3])
+})
+
+test_that("integer event count designs use n.I[k] when maxn.IPlan is unset (#372)", {
+  # gsSurvPower() with integer targetEvents skips toInteger() and stores
+  # maxn.IPlan = 0, so the planned final event count must come from n.I[k].
+  design <- gsSurvPower(
+    k = 3, test.type = 6, alpha = 0.025, sided = 1, astar = 0.1,
+    sfl = sfLDPocock, targetEvents = c(6, 23, 40), lambdaC = 0.001,
+    hr = 0.8, hr0 = 1, gamma = 100, R = 16, ratio = 1, eta = 0
+  )
+  planned_time <- design$n.I / 40
+
+  result_default <- toBinomialExact(design)
+  result_explicit <- toBinomialExact(
+    design,
+    usTime = planned_time,
+    lsTime = planned_time
+  )
+  expect_equal(result_default$usTime, planned_time)
+  expect_equal(result_default$lsTime, planned_time)
+  expect_equal(result_default$lower$bound, result_explicit$lower$bound)
+  expect_equal(result_default$upper$bound, result_explicit$upper$bound)
+
+  observed <- c(8, 21, 38)
+  design_planned <- design
+  design_planned$maxn.IPlan <- 40
+  result_observed <- toBinomialExact(design, observedEvents = observed)
+  result_planned <- toBinomialExact(design_planned, observedEvents = observed)
+  expect_equal(result_observed$n.I, observed)
+  expect_equal(result_observed$usTime, observed / 40)
+  expect_equal(result_observed$lower$bound, result_planned$lower$bound)
+  expect_equal(result_observed$upper$bound, result_planned$upper$bound)
+
+  expect_error(
+    toBinomialExact(design, observedEvents = c(6, 40, 41)),
+    "at most 1 value in observedEvents"
+  )
 })

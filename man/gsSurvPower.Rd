@@ -83,8 +83,13 @@ calculations, matching the convention of \code{gsSurv()} and
 \code{gsSurvPower()} reuses the stored sided value from the design call
 when available.}
 
-\item{astar}{Lower bound total crossing probability for \code{test.type}
-5 or 6. Default 0.}
+\item{astar}{Total lower bound spending for types 5 or 6, or harm spending
+for types 7 or 8. Without a reference design, the default is \code{0.1}.
+The input 0 is deprecated: it selects \code{1 - alpha / sided} for types
+5 or 6 and \code{0.1} for types 7 or 8 with a warning, and is planned to
+become an error in a future release. Harm calibration ignores
+futility stopping; reported stopping probabilities include it. With a
+reference design, its stored value is used unless overridden.}
 
 \item{sfu}{Upper bound spending function (default \code{sfHSD}).}
 
@@ -95,10 +100,11 @@ when available.}
 \item{sflpar}{Parameter for \code{sfl} (default -2).}
 
 \item{sfharm}{Spending function for the harm bound, used with
-\code{test.type = 7} or \code{test.type = 8}. Default \code{sfHSD}.}
+\code{test.type = 7} or \code{test.type = 8}. Default \code{sfLDPocock}
+without a reference design; otherwise uses its stored harm spending function.}
 
 \item{sfharmparam}{Real value, default \eqn{-2}. Parameter for the harm
-bound spending function \code{sfharm}.}
+bound spending function \code{sfharm}; ignored by \code{sfLDPocock}.}
 
 \item{r}{Integer grid parameter for numerical integration (default 18).}
 
@@ -166,7 +172,7 @@ for exponential failure.}
 event-driven analyses cannot place the final analysis before the end of
 enrollment plus \code{minfup}.}
 
-\item{method}{Sample-size variance formulation. One of
+\item{method}{Sample size variance formulation. One of
 \code{"LachinFoulkes"} (default), \code{"Schoenfeld"},
 \code{"Freedman"}, or \code{"BernsteinLagakos"}. Affects \code{n.fix}
 computation when \code{x} is not provided.}
@@ -212,7 +218,7 @@ at an analysis. Each non-missing value requires an active \code{minN} or
 \code{minNPerStratum} requirement at the same analysis.}
 
 \item{informationRates}{Numeric vector of length \code{k} specifying
-planned information-fraction caps, with no missing values. At each
+planned information fraction caps, with no missing values. At each
 analysis, the effective upper and lower spending time is
 \code{pmin(informationRates, actual_timing)}, where
 \code{actual_timing} is expected events divided by maximum expected
@@ -220,18 +226,17 @@ events. This prevents spending ahead of either the planned information
 schedule or the information actually accumulated. When supplied,
 \code{informationRates} takes precedence over \code{spending},
 \code{usTime}, and \code{lsTime}; upper and lower spending use the same
-effective spending-time vector. Default \code{NULL} uses actual
+effective spending time vector. Default \code{NULL} uses actual
 information fractions (or calendar fractions when
 \code{spending = "calendar"}).}
 
 \item{fullSpendingAtFinal}{Logical. When \code{TRUE}, the final element of
-the effective upper and lower spending-time vectors is forced to 1 after
+the effective upper and lower spending time vectors is forced to 1 after
 applying
 \code{informationRates}, calendar or planned-versus-actual spending, or
-user-supplied \code{usTime}/\code{lsTime}. This ensures full upper- and
-lower-bound
-spending whenever a selected spending-time vector would otherwise end
-below 1.
+user-supplied \code{usTime}/\code{lsTime}. This ensures full upper and lower
+bound spending whenever a selected spending time vector would otherwise
+end below 1.
 Default \code{FALSE}.}
 
 \item{tol}{Tolerance for \code{\link[stats]{uniroot}} when solving for
@@ -242,11 +247,11 @@ with \code{k} rows and one column per stratum; \code{NA} omits a stratum
 requirement at an analysis. The analysis waits until every active stratum
 requirement and any overall \code{targetEvents} requirement are met.}
 
-\item{maxCalendarTime}{Absolute calendar-time cap for each analysis. Scalar
+\item{maxCalendarTime}{Absolute calendar time cap for each analysis. Scalar
 or vector of length \code{k}. When supplied with \code{maxExtension}, the
 earlier cap applies. This corresponds to
 \code{max_extension_for_target_event} in \pkg{simtrial}. Use \code{NA}
-for analyses without an absolute calendar-time cap.}
+for analyses without an absolute calendar time cap.}
 
 \item{minNPerStratum}{Per-stratum minimum enrollment requirements. Numeric
 matrix with \code{k} rows and one column per stratum; \code{NA} omits a
@@ -263,11 +268,11 @@ An object of class
 \item{eNC, eNE}{Expected sample sizes by stratum (control, experimental).}
 \item{N}{Cumulative total expected enrollment at each analysis.}
 \item{upper, lower}{Bounds and crossing probabilities.}
-\item{harm}{Harm-bound information when \code{test.type} is 7 or 8.}
+\item{harm}{Harm bound information when \code{test.type} is 7 or 8.}
 \item{en, theta}{Expected sample size summary and drift values returned by
   \code{gsDesign::gsProbability()}.}
 \item{hr, hr0, hr1}{Assumed, null, and design hazard ratios.}
-\item{power}{Overall power (sum of upper-bound crossing probabilities
+\item{power}{Overall power (sum of upper bound crossing probabilities
   under the assumed HR).}
 \item{beta}{Type II error (\code{1 - power}).}
 \item{variable}{Always \code{"Power"}.}
@@ -278,8 +283,8 @@ An object of class
   \code{do.call(gsSurvPower, inputs)}. When \code{x} is supplied, the
   evaluated reference design is retained so that inherited design settings
   and planned-versus-actual spending can be reproduced.}
-\item{informationRates, fullSpendingAtFinal}{Planned information-fraction
-  caps and final effective-spending-time setting used for bound spending.}
+\item{informationRates, fullSpendingAtFinal}{Planned information fraction
+  caps and final effective spending time setting used for bound spending.}
 \item{testUpper, testLower, testHarm}{Logical indicators of which analyses
   include each bound type, when relevant.}
 \item{lambdaC, etaC, etaE, gamma, R, S, ratio, minfup}{Rate and timing inputs
@@ -292,10 +297,10 @@ Unlike \code{gsSurv()} and \code{gsSurvCalendar()} which solve for sample
 size to achieve target power, \code{gsSurvPower()} takes fixed design
 assumptions and computes the resulting power. Its two primary uses are
 computing achieved power when sample size is not being derived and
-evaluating alternative enrollment, failure, treatment-effect, and analysis
+evaluating alternative enrollment, failure, treatment effect, and analysis
 timing scenarios. It computes one set of assumptions at a time; scenario
 grids are evaluated with separate calls.
-For \code{k = 1}, power is computed through the fixed-design
+For \code{k = 1}, power is computed through the fixed design
 \code{nSurv(beta = NULL)} path. The returned object is normalized as a
 single-analysis \code{gsSurv} object so it can be passed to
 \code{\link{toInteger}} and \code{\link{gsBoundSummary}}.
@@ -331,7 +336,7 @@ to \code{x$hr}, so futility bounds remain calibrated to the original design
 even when power is evaluated under a different \code{hr}.
 
 \strong{Beta spending in scenario analyses:}
-For beta-spending test types 3, 4, 7, and 8, \code{x$beta} is the design
+For beta spending test types 3, 4, 7, and 8, \code{x$beta} is the design
 beta used with \code{hr1}, \code{sfl}, and \code{sflpar} to calibrate
 futility bounds. The \code{beta} returned by \code{gsSurvPower()} instead
 equals \code{1 - power} under the scenario assumptions and can differ
@@ -342,21 +347,24 @@ substantially from the design beta.
   \item When information fractions or spending times change, futility
     bounds are recomputed on the new schedule using the design beta and
     \code{hr1}; achieved beta is then evaluated under \code{hr}.
-  \item When only alpha or upper-bound spending changes with timing fixed,
+  \item When only alpha or upper bound spending changes with timing fixed,
     futility bounds from \code{x} are preserved, apart from clipping a
     lower bound that exceeds the new efficacy bound.
 }
-Test types 5 and 6 spend lower-bound probability under the null rather than
+Test types 5 and 6 spend lower bound probability under the null rather than
 beta under the alternative. Harm spending for test types 7 and 8 is also a
-separate null-based calculation.
+separate null-based calculation. For fixed size overall survival harm
+monitoring, \code{\link{toBinomialExact}} converts the design to integer
+event count bounds, and \code{\link{repeatedCIBinomialExact}} computes exact
+repeated confidence intervals with event- or calendar-based spending.
 
 \strong{Analysis timing:}
-Analysis times are determined by per-analysis criteria. Except for the
-final-analysis-only scalar \code{minfup}, each timing-rule parameter can be
-a scalar (recycled to all \code{k} analyses), a vector of length \code{k},
-or \code{NA} at position \code{i} to indicate that the rule does not apply
-to analysis \code{i}. For the per-stratum matrix arguments, \code{NA}
-deactivates only that analysis-by-stratum requirement.
+Analysis times are determined by per-analysis criteria. The scalar
+\code{minfup} applies only to the final analysis. Each other timing rule
+parameter can be a scalar (recycled to all \code{k} analyses), a vector of
+length \code{k}, or \code{NA} at position \code{i} to indicate that the rule
+does not apply to analysis \code{i}. For the per-stratum matrix arguments,
+\code{NA} deactivates only that analysis-by-stratum requirement.
 
 The choice between \code{plannedCalendarTime} and overall
 \code{targetEvents} has an important consequence for sensitivity analyses:
@@ -401,11 +409,11 @@ For analysis \code{i}, the analysis time \code{T[i]} is determined as:
     or \code{minN + minFollowUp} would require a later time. Each analysis
     using \code{maxExtension} must have a floor timing criterion such as
     \code{plannedCalendarTime}, \code{minTimeFromPreviousAnalysis},
-    \code{minN}, \code{minNPerStratum}, or explicit final-analysis
+    \code{minN}, \code{minNPerStratum}, or explicit final analysis
     \code{minfup}.
-  \item Finally, \code{maxCalendarTime[i]} applies an absolute calendar-time
+  \item Finally, \code{maxCalendarTime[i]} applies an absolute calendar time
     cap. If both cap types are supplied, the earlier cap applies. This
-    mirrors the realized-cut grammar in \pkg{simtrial}, where the argument
+    mirrors the realized cut grammar in \pkg{simtrial}, where the argument
     named \code{max_extension_for_target_event} is applied as an absolute
     analysis date.
 }
@@ -429,7 +437,7 @@ exactly.
 per-stratum requirements may be combined and all active requirements must
 be met unless a cap intervenes. \code{NA} omits a requirement. A matrix
 passed through \code{targetEvents} is a deprecated alias for
-\code{targetEventsPerStratum}; unlike the earlier row-sum interpretation,
+\code{targetEventsPerStratum}; unlike the earlier row sum interpretation,
 its entries are enforced by stratum.
 
 \strong{Bound recalculation when parameters change:}
@@ -439,20 +447,20 @@ parameters change relative to the original design:
   \item \strong{No bound parameters changed} (same \code{alpha}, \code{sfu},
     \code{sfupar}) and timing matches: both bounds are reused from \code{x}
     exactly.
-  \item \strong{Upper-bound parameters changed} (\code{alpha}, \code{sfu},
+  \item \strong{Upper bound parameters changed} (\code{alpha}, \code{sfu},
     or \code{sfupar}) but timing matches: new efficacy bounds are computed
     using the non-binding efficacy convention at the new alpha while
     preserving the original \code{testUpper} schedule and futility bounds
     from \code{x}. Any futility bound that exceeds the new efficacy bound
     is clipped. This follows the same convention as
-    \code{gsBoundSummary()}. Lower-bound spending settings from \code{x}
+    \code{gsBoundSummary()}. Lower bound spending settings from \code{x}
     are intentionally kept in this branch, which avoids complications with
     \code{astar} validation for binding types.
     For non-binding test types 1, 4, 6, and 8, this calculation can be used
-    to evaluate alpha propagated by a graphical multiple-testing procedure.
+    to evaluate alpha propagated by a graphical multiple testing procedure.
     For binding test types 2, 3, 5, and 7, it is a planning sensitivity
-    calculation only; it is not a Maurer--Bretz sequential-p-value or
-    graphical alpha-recycling procedure.
+    calculation only; it is not a Maurer--Bretz sequential p-value or
+    graphical alpha recycling procedure.
   \item \strong{Timing changed} (different target events or calendar
     times): both bounds are recomputed from scratch using the full
     \code{test.type} and all spending parameters.
